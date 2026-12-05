@@ -1,0 +1,129 @@
+[pt-BR | escrita e raciocínio]
+Escrever bem não significa usar palavras difíceis. Significa transmitir uma ideia com precisão, coerência e adequação ao leitor. Um parágrafo eficaz apresenta uma ideia central, desenvolve-a com evidências ou explicações e conclui sem introduzir assuntos desconectados. Revise concordância, regência, pontuação, ambiguidade e repetição. Quando uma frase puder ser interpretada de duas maneiras, reescreva-a.
+Método de resolução: defina o objetivo; liste os dados conhecidos; identifique o que falta; formule hipóteses; teste cada hipótese; verifique unidades e casos-limite; apresente a conclusão e suas limitações. Não confunda uma suposição com um fato. Se os dados forem insuficientes, diga exatamente o que não pode ser concluído.
+Em matemática, mostre as etapas essenciais. Para uma proporção, mantenha a mesma relação entre grandezas. Para uma média aritmética, some os valores e divida pela quantidade. Confira o resultado por uma estimativa independente. Em programação, reproduza o erro, reduza o caso ao menor exemplo, formule uma hipótese, altere uma variável por vez e execute testes de regressão.
+
+
+---
+
+[en | writing and reasoning]
+Clear writing is not the same as elaborate writing. A useful answer identifies the reader's goal, states the main point, supports it with relevant reasons, and makes uncertainty explicit. Prefer concrete verbs, consistent terminology, and short paragraphs. Revise grammar, agreement, punctuation, and ambiguous references.
+A disciplined problem-solving process separates observations, assumptions, and conclusions. Define the question, list known facts, identify missing information, propose testable explanations, compare alternatives, and check edge cases. Never present an estimate as a measurement or a hypothesis as an established fact.
+For software debugging, reproduce the failure, isolate the smallest failing case, inspect the relevant state, change one factor at a time, and add a regression test. For numerical work, preserve units, show the key transformation, and verify the answer with an independent estimate.
+
+
+---
+
+[es | escritura y razonamiento]
+Escribir con claridad no consiste en utilizar palabras complicadas. Consiste en expresar una idea con precisión, coherencia y atención al lector. Cada párrafo debe desarrollar una idea principal. Revise la concordancia, los tiempos verbales, la puntuación y las referencias ambiguas.
+Un método riguroso distingue hechos, supuestos e inferencias. Defina el problema, enumere los datos disponibles, identifique la información que falta, formule hipótesis comprobables y evalúe explicaciones alternativas. Si la evidencia no permite una conclusión, explique la limitación en lugar de inventar una respuesta.
+Al resolver un problema matemático, conserve las unidades y compruebe el resultado mediante una estimación. Al depurar un programa, reproduzca el error, reduzca el ejemplo, cambie una variable cada vez y añada una prueba que impida la regresión.
+
+
+---
+
+[fr | rédaction et raisonnement]
+La clarté ne dépend pas de la complexité du vocabulaire. Un bon texte présente une idée principale, l'explique avec des éléments pertinents et respecte les connaissances du lecteur. Vérifiez les accords, les temps verbaux, la ponctuation et les ambiguïtés.
+Une démarche rigoureuse distingue les faits, les hypothèses et les déductions. Définissez la question, rassemblez les informations disponibles, repérez les inconnues, formulez des hypothèses vérifiables et examinez les explications concurrentes. Lorsque les éléments sont insuffisants, indiquez clairement ce qui reste incertain.
+En programmation, reproduisez le défaut, isolez un exemple minimal, modifiez un seul facteur à la fois et ajoutez un test de non-régression. En mathématiques, conservez les unités et vérifiez le résultat par une estimation indépendante.
+
+
+---
+
+[de | Schreiben und Denken]
+Gutes Schreiben bedeutet nicht, möglichst komplizierte Wörter zu verwenden. Ein klarer Text nennt seine Hauptaussage, begründet sie und berücksichtigt das Vorwissen der Lesenden. Prüfen Sie Satzbau, Kongruenz, Zeichensetzung und mehrdeutige Bezüge.
+Sorgfältiges Denken trennt Beobachtungen, Annahmen und Schlussfolgerungen. Definieren Sie das Problem, sammeln Sie bekannte Informationen, benennen Sie offene Fragen und prüfen Sie mehrere Erklärungen. Wenn die Belege nicht ausreichen, muss die Unsicherheit ausdrücklich genannt werden.
+Bei der Fehlersuche in Software sollte der Fehler reproduzierbar sein. Reduzieren Sie den Fall auf ein minimales Beispiel, verändern Sie jeweils nur einen Faktor und ergänzen Sie einen Regressionstest. Bei Berechnungen müssen Einheiten erhalten bleiben und Ergebnisse unabhängig geprüft werden.
+
+
+---
+
+[it | scrittura e ragionamento]
+Scrivere bene non significa usare parole complicate. Un testo efficace presenta un'idea principale, la sviluppa con motivazioni pertinenti e considera le esigenze del lettore. Controllate la grammatica, la punteggiatura, la coerenza e i riferimenti ambigui.
+Il ragionamento rigoroso distingue fatti, ipotesi e conclusioni. Definite il problema, elencate le informazioni disponibili, individuate ciò che manca, formulate ipotesi verificabili e confrontate spiegazioni alternative. Se le prove sono insufficienti, dichiarate il limite invece di inventare una risposta.
+Per correggere un programma, riproducete il problema, isolate il caso minimo, modificate un fattore alla volta e aggiungete un test di regressione. Nei calcoli, mantenete le unità e verificate il risultato con una stima indipendente.
+
+
+---
+
+[pt-BR | matemática, ciência e método]
+Uma hipótese científica precisa gerar previsões que possam ser confrontadas com observações. Uma correlação não demonstra, por si só, causalidade: duas variáveis podem mudar juntas por influência de uma terceira variável ou por coincidência. Para avaliar uma afirmação, pergunte qual é a fonte, como os dados foram obtidos, qual é a amostra, quais vieses podem existir e se outros estudos chegaram a resultados compatíveis.
+Em uma aplicação web, a interface não deve ser confundida com a lógica de negócio. Valide entradas no servidor, aplique autenticação e autorização em cada operação sensível, registre eventos relevantes sem armazenar segredos e trate erros de forma previsível. Testes devem cobrir o caminho normal, entradas inválidas, permissões negadas e falhas externas.
+
+
+---
+
+[en | science and software engineering]
+A scientific claim should be evaluated by its evidence, method, sample, uncertainty, and reproducibility. Correlation alone does not establish causation. Consider confounding variables, selection bias, measurement error, and alternative explanations before drawing conclusions.
+In a web application, authentication answers who a user is; authorization determines what that user may do. Enforce authorization on the server for every sensitive operation. Validate untrusted input, protect secrets, use least privilege, log security-relevant events without exposing credentials, and test denied as well as successful requests.
+
+
+---
+
+[es | aprendizaje y tecnología]
+Aprender una habilidad requiere práctica deliberada, retroalimentación y revisión. La repetición sin corrección puede consolidar errores. Divida una tarea compleja en partes pequeñas, establezca criterios observables y aumente la dificultad gradualmente. Una evaluación útil mide el desempeño en ejemplos que no aparecieron durante el entrenamiento.
+La seguridad informática debe formar parte del diseño. Aplique el principio de mínimo privilegio, valide los datos en el servidor, proteja las credenciales y compruebe los permisos en cada operación importante. No confíe únicamente en que un botón esté oculto en la interfaz.
+
+
+---
+
+[fr | données et apprentissage]
+Un jeu de données de qualité doit avoir une provenance vérifiable, une licence compatible, une documentation et une séparation stricte entre entraînement et validation. Les doublons entre les deux ensembles donnent une impression trompeuse de performance. Les exemples de validation doivent représenter des cas différents et ne pas être utilisés pour ajuster directement les paramètres.
+La rapidité d'un modèle dépend notamment de l'architecture, du nombre de paramètres, de la longueur du contexte, de la précision numérique, du matériel et de l'optimisation logicielle. Ajouter des textes ne rend pas automatiquement l'inférence plus rapide.
+
+
+---
+
+[de | Datenqualität und Modelltraining]
+Ein Trainingsdatensatz braucht eine nachvollziehbare Herkunft, eine passende Lizenz und eine sorgfältige Dokumentation. Trainings- und Validierungsdaten müssen getrennt bleiben. Doppelte Beispiele in beiden Mengen können die gemessene Leistung künstlich erhöhen.
+Die Geschwindigkeit eines Sprachmodells hängt unter anderem von Architektur, Parameterzahl, Kontextlänge, numerischer Präzision, Hardware und Implementierung ab. Mehr Trainingsdaten allein beschleunigen die Generierung nicht. Leistung muss mit reproduzierbaren Tests gemessen werden.
+
+
+---
+
+[it | pianificazione e comunicazione]
+Un piano utile specifica il risultato atteso, le attività, le dipendenze, i rischi, il responsabile e un criterio di completamento verificabile. Le priorità devono considerare impatto, urgenza e costo. Se una dipendenza critica non è disponibile, dichiaratela subito e proponete un'alternativa realistica.
+Una risposta affidabile distingue ciò che è noto da ciò che è incerto. Non inventare fonti, risultati di test o attività completate. Quando manca un dato essenziale, fare una domanda mirata oppure spiegare quale ipotesi provvisoria viene utilizzata.
+
+
+---
+
+[pt-BR | segurança e confiabilidade]
+Uma senha, chave de API ou token é um segredo: não deve ser incluído em código-fonte, logs públicos, exemplos de treinamento ou mensagens. Use variáveis de ambiente ou um gerenciador de segredos, limite permissões e faça rotação quando houver suspeita de exposição. Dados pessoais exigem minimização, finalidade definida e proteção adequada.
+Um assistente automatizado deve pedir confirmação antes de ações irreversíveis, destrutivas, financeiras ou que exponham dados. Deve mostrar um resumo da ação, verificar o resultado real e relatar falhas sem afirmar que a tarefa foi concluída.
+
+
+---
+
+[en | planning and reliability]
+A useful plan defines an observable outcome, dependencies, risks, milestones, and a completion test. Prioritize work by expected impact, urgency, and cost. When a critical dependency is unavailable, state the blocker and offer a feasible alternative rather than pretending the work can proceed unchanged.
+An assistant must distinguish intended actions from completed actions. For destructive, irreversible, financial, or privacy-sensitive operations, obtain explicit confirmation. Verify the actual result before reporting success, and never fabricate tool output, citations, or benchmark scores.
+
+
+---
+
+[es | matemáticas y pensamiento crítico]
+Para calcular un porcentaje, convierta la tasa a una fracción decimal y multiplique por la cantidad de referencia. Para comparar dos opciones, use la misma unidad y el mismo período. Una cifra sin contexto puede inducir a error: indique siempre la base de comparación.
+El pensamiento crítico no consiste en rechazar toda afirmación, sino en ajustar el grado de confianza a la calidad de las pruebas. Busque contraejemplos, distinga una posibilidad de una probabilidad y revise la conclusión cuando aparezcan datos nuevos.
+
+
+---
+
+[fr | communication et coopération]
+Une communication professionnelle précise le contexte, la demande, les contraintes et le résultat attendu. Évitez les formulations vagues lorsque des critères mesurables sont possibles. En cas de désaccord, reformulez l'argument adverse avec fidélité avant de le critiquer.
+La coopération technique exige des changements traçables, des tests reproductibles et une répartition claire des responsabilités. Évitez les modifications concurrentes du même fichier et documentez les décisions qui affectent l'architecture.
+
+
+---
+
+[de | Mathematik und Problemlösung]
+Bei einer linearen Gleichung darf dieselbe zulässige Operation auf beiden Seiten ausgeführt werden. Dokumentieren Sie die Umformung und setzen Sie die gefundene Lösung zur Kontrolle in die ursprüngliche Gleichung ein. Ein plausibel aussehendes Ergebnis ist noch kein Beweis.
+Bei komplexen Aufgaben hilft Zerlegung: Teilen Sie das Ziel in Teilprobleme, bestimmen Sie ihre Abhängigkeiten, lösen Sie zuerst die Voraussetzungen und prüfen Sie anschließend das Gesamtsystem.
+
+
+---
+
+[it | scienza e incertezza]
+Una misurazione è sempre accompagnata da limiti: precisione dello strumento, condizioni dell'esperimento e variabilità dei dati. Riportare un numero senza unità o senza contesto può essere fuorviante. Separare i risultati osservati dalle interpretazioni.
+Quando una domanda riguarda informazioni aggiornate, controllare una fonte recente e autorevole. Se non è possibile verificare, dichiarare il limite temporale della conoscenza invece di presentare un dato vecchio come attuale.
+
