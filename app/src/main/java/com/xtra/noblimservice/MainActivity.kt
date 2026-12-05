@@ -308,6 +308,7 @@ private fun AuthScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainWorkspace(
     user: FirebaseUser,
@@ -316,8 +317,9 @@ private fun MainWorkspace(
     darkTheme: Boolean,
     onThemeChange: (Boolean) -> Unit
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val vault = remember { ApiKeyVault(LocalContext.current) }
+    val vault = remember { ApiKeyVault(context) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     var section by rememberSaveable { mutableStateOf("Início") }
     var prompt by rememberSaveable { mutableStateOf("") }
@@ -588,6 +590,7 @@ private fun HomeContent(status: String) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DrawerNav(label: String, selected: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: (String) -> Unit) {
     NavigationDrawerItem(
