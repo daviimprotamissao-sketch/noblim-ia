@@ -486,6 +486,7 @@ private fun MainWorkspace(
                                     messages.add(userLine)
                                     section = "Conversa"
                                     busy = true
+                                    status = "Salvando sua mensagem…"
                                     scope.launch {
                                         val userRef = db.collection("users").document(user.uid)
                                         val conversationRef = userRef.collection("conversations").document(conversationId)
@@ -511,15 +512,22 @@ private fun MainWorkspace(
                                                 }
                                                 val provider = OpenAiCompatibleProvider(OpenAiProviderConfig(providerId, providerName, baseUrl, model, key))
                                                 val registry = ProviderRegistry().apply { register(provider) }
+                                                status = "Consultando o modelo…"
                                                 val answer = AgentEngine(registry, ToolRegistry()).respond(
                                                     AgentRequest(ConversationId(conversationId), question), providerId, history
                                                 ).text
+                                                status = "Formatando resposta…"
                                                 val assistantLine = ChatLine(UUID.randomUUID().toString(), "Noblim", answer)
                                                 messages.add(assistantLine)
                                                 conversationRef.collection("messages").document(assistantLine.id).set(
                                                     mapOf("role" to "Noblim", "text" to answer, "createdAt" to FieldValue.serverTimestamp())
                                                 ).await()
                                                 conversationRef.update("updatedAt", FieldValue.serverTimestamp()).await()
+                                                status = "Gerando título da conversa…"
+                                                val title = runCatching {
+                                                    provider.generate("Crie um título curto em português brasileiro, com no máximo 6 palavras, para esta conversa. Retorne somente o título, sem aspas. Mensagem: $question").trim().removeSurrounding("\"").take(72)
+                                                }.getOrNull()?.takeIf { it.isNotBlank() }
+                                                if (title != null) conversationRef.update("title", title).await()
                                             }
                                             refreshConversations()
                                         } catch (e: Exception) {
@@ -555,7 +563,7 @@ private fun MainWorkspace(
                                         }
                                     }
                                 }
-                                if (busy) item { NoblimThinking() }
+                                if (busy) item { NoblimThinking(status) }
                             }
                         }
                         "Ferramentas" -> ToolsHubScreen { selected -> status = "$selected ainda precisa de um provedor de mídia compatível." }
@@ -727,7 +735,7 @@ private fun EmptyFeatureScreen(title: String, description: String, icon: android
 }
 
 @Composable
-private fun NoblimThinking() {
+private fun NoblimThinking(status: String) {
     val transition = rememberInfiniteTransition(label = "thinking-dots")
     val angle by transition.animateFloat(
         initialValue = 0f, targetValue = 360f,
@@ -747,7 +755,7 @@ private fun NoblimThinking() {
                 }
             }
         }
-        Text("Noblim está pensando", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
     }
 }
 
