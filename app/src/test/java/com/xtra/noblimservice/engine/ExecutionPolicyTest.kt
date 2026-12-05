@@ -33,10 +33,25 @@ class ExecutionPolicyTest {
     }
 
     @Test
-    fun sensitiveToolIsAllowedAfterExplicitApproval() {
+    fun sensitiveToolIsDeniedWhenCapabilityWasNotGranted() {
         val result = ExecutionPolicy().authorize(
             tool,
             ToolContext(ConversationId("test-conversation"), userApproved = true)
+        )
+
+        assertTrue(result is PolicyDecision.Denied)
+        assertTrue((result as PolicyDecision.Denied).reason.contains("WORKSPACE_WRITE"))
+    }
+
+    @Test
+    fun sensitiveToolIsAllowedOnlyAfterApprovalAndCapabilityGrant() {
+        val result = ExecutionPolicy().authorize(
+            tool,
+            ToolContext(
+                ConversationId("test-conversation"),
+                userApproved = true,
+                grantedCapabilities = setOf(ToolCapability.WORKSPACE_WRITE)
+            )
         )
 
         assertEquals(PolicyDecision.Allowed, result)

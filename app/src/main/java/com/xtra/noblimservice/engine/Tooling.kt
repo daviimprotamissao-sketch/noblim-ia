@@ -31,6 +31,13 @@ class ExecutionPolicy {
         if (descriptor.requiresApproval && !context.userApproved) {
             return PolicyDecision.Denied("Esta ação exige aprovação explícita.")
         }
+        val missingCapabilities = descriptor.requiredCapabilities - context.grantedCapabilities
+        if (missingCapabilities.isNotEmpty()) {
+            val names = missingCapabilities
+                .sortedBy { it.name }
+                .joinToString(", ") { it.name }
+            return PolicyDecision.Denied("Permissões não concedidas para esta ação: $names.")
+        }
         return PolicyDecision.Allowed
     }
 }

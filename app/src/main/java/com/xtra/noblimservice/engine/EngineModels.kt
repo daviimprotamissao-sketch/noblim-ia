@@ -23,7 +23,9 @@ sealed interface AgentAction {
 
 data class ToolContext(
     val conversationId: ConversationId,
-    val userApproved: Boolean = false
+    val userApproved: Boolean = false,
+    /** Capabilities explicitly granted to this execution context by the app/user. */
+    val grantedCapabilities: Set<ToolCapability> = emptySet()
 )
 
 data class ToolResult(
