@@ -17,10 +17,34 @@ android {
         versionName = "1.0.0"
     }
 
+    // CI can provide a persistent debug keystore through GitHub Actions secrets.
+    // Local builds without these environment variables keep Android's default debug signing.
+    val noblimKeystorePath = System.getenv("NOBLIM_DEBUG_KEYSTORE_PATH")
+    val noblimStorePassword = System.getenv("NOBLIM_DEBUG_STORE_PASSWORD")
+    val noblimKeyAlias = System.getenv("NOBLIM_DEBUG_KEY_ALIAS")
+    val noblimKeyPassword = System.getenv("NOBLIM_DEBUG_KEY_PASSWORD")
+    val hasNoblimDebugSigning = listOf(
+        noblimKeystorePath, noblimStorePassword, noblimKeyAlias, noblimKeyPassword
+    ).all { !it.isNullOrBlank() }
+
+    if (hasNoblimDebugSigning) {
+        signingConfigs {
+            create("noblimDebug") {
+                storeFile = file(noblimKeystorePath!!)
+                storePassword = noblimStorePassword!!
+                keyAlias = noblimKeyAlias!!
+                keyPassword = noblimKeyPassword!!
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Keep the Firebase-registered applicationId in debug builds as well.
             versionNameSuffix = "-debug"
+            if (hasNoblimDebugSigning) {
+                signingConfig = signingConfigs.getByName("noblimDebug")
+            }
         }
         release {
             isMinifyEnabled = true
