@@ -23,6 +23,7 @@ class OnepipeColabNotebookTests(unittest.TestCase):
         self.assertIn("onepipe.evaluate_v2", code)
         self.assertIn("onepipe.instruct_v2", code)
         self.assertIn("onepipe.generate_v2", code)
+        self.assertIn("onepipe.benchmark_v2", code)
 
 
 if __name__ == "__main__":
