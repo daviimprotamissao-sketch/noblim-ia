@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: noblim-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-api.txt
+    startCommand: uvicorn server.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: NOBLIM_API_TOKEN
+        sync: false
