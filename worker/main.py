@@ -44,7 +44,12 @@ class GenerateRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "model_loaded": MODEL is not None, "device": DEVICE}
+    loaded = MODEL is not None
+    return {
+        "status": "ready" if loaded else "not_ready",
+        "model_loaded": loaded,
+        "device": DEVICE,
+    }
 
 
 @app.post("/v1/generate")
