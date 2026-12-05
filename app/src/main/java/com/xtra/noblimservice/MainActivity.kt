@@ -615,16 +615,16 @@ private fun PersonalizeScreen(dark: Boolean, onThemeChange: (Boolean) -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ThemePreview("Escuro", true, dark) { onThemeChange(true) }
-            ThemePreview("Claro", false, dark) { onThemeChange(false) }
+            ThemePreview("Escuro", true, dark, Modifier.weight(1f)) { onThemeChange(true) }
+            ThemePreview("Claro", false, dark, Modifier.weight(1f)) { onThemeChange(false) }
         }
     }
 }
 
 @Composable
-private fun ThemePreview(label: String, dark: Boolean, selected: Boolean, onClick: () -> Unit) {
+private fun ThemePreview(label: String, dark: Boolean, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.weight(1f).clickable(onClick = onClick),
+        modifier = modifier.clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = if (dark) DarkPanel else LightPanel),
         border = if (selected == dark) androidx.compose.foundation.BorderStroke(2.dp, Accent) else null
     ) {
