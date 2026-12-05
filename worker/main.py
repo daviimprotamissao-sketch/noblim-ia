@@ -44,6 +44,11 @@ class GenerateRequest(BaseModel):
     max_new_tokens: int = Field(default=128, ge=1, le=256)
 
 
+def build_chat_prompt(user_prompt: str) -> str:
+    """Use the same supervised conversation template as onepipe.instruct."""
+    return f"Usuário: {user_prompt.strip()}\nNoblim: "
+
+
 def require_worker_token(authorization: str | None) -> None:
     expected = os.getenv("NOBLIM_WORKER_TOKEN", "").strip()
     if not expected:
@@ -77,7 +82,7 @@ def generate(request: GenerateRequest, authorization: str | None = Header(defaul
     require_worker_token(authorization)
     if MODEL is None:
         raise HTTPException(status_code=503, detail="No trained Onepipe checkpoint is loaded")
-    encoded = TOKENIZER.encode(request.prompt)
+    encoded = TOKENIZER.encode(build_chat_prompt(request.prompt))
     prompt_tokens = encoded[-MODEL.config.block_size:]
     if not prompt_tokens:
         prompt_tokens = [32]

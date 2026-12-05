@@ -6,11 +6,13 @@ This document distinguishes working media utilities from trained multimodal mode
 - [x] Byte tokenizer baseline
 - [x] Random-initialized decoder-only Transformer
 - [x] Training and sampling scripts
-- [x] Held-out evaluation script and corpus split checks
-- [ ] Large-scale, curated pretraining corpus with documented rights
-- [ ] GPU training runs, checkpoints, evaluation suite and reproducibility report
-- [ ] Instruction tuning, preference/safety training and red-team evaluation
-- [ ] Production inference server and load tests
+- [x] Deterministic held-out next-byte evaluation
+- [x] Document-level corpus preparation, exact deduplication and SHA-256 manifest
+- [x] AdamW training with warmup/cosine schedule, gradient accumulation, atomic checkpoints and guarded resume
+- [x] Instruction-tuning script with response-only loss masking and held-out record separation
+- [ ] Rights-cleared Portuguese/multilingual pretraining and instruction corpora with documented provenance
+- [ ] Long GPU training run, validated checkpoint, assistant benchmark suite and reproducibility report
+- [ ] Preference/safety training, red-team evaluation and production load tests
 
 ## Image
 - [ ] Image understanding encoder and training/evaluation data
