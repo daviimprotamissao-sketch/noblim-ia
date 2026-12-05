@@ -57,4 +57,6 @@ def authenticate(authorization: str | None) -> str:
     service_token = os.getenv("NOBLIM_API_TOKEN", "").strip()
     if service_token and hmac.compare_digest(token, service_token):
         return "service"
+    if service_token and not os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip():
+        raise InvalidBearerToken("Invalid bearer token")
     return verify_firebase_id_token(token)
