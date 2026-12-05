@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "386756657799-23vv5hcueqo3o9g3ppcmb8n5accgrk49.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.xtra.noblimservice",
+            "certificate_hash": "923a48e7f695aafee07f049b34f6a589441e375c"
+          }
+        },
+        {
           "client_id": "386756657799-s75nkvfo4brhgq3s3elfl0bt17983qqk.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
