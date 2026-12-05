@@ -44,6 +44,36 @@ class MediaToolIntegrationTests(unittest.TestCase):
         self.assertTrue(all(frame["mime_type"] == "image/jpeg" for frame in result["frames"]))
         self.assertEqual(result["video_understanding"], "not_implemented")
 
+    def test_audio_worker_endpoint_processes_real_upload(self):
+        os.environ["NOBLIM_WORKER_TOKEN"] = "integration-worker-token"
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                audio = self.make_audio(directory)
+            response = client.post(
+                "/v1/media/audio/prepare",
+                headers={"Authorization": "Bearer integration-worker-token"},
+                files={"file": ("voice.wav", audio, "audio/wav")},
+            )
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json()["sample_rate"], 16000)
+        finally:
+            os.environ.pop("NOBLIM_WORKER_TOKEN", None)
+
+    def test_video_worker_endpoint_processes_real_upload(self):
+        os.environ["NOBLIM_WORKER_TOKEN"] = "integration-worker-token"
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                video = self.make_video(directory)
+            response = client.post(
+                "/v1/media/video/keyframes",
+                headers={"Authorization": "Bearer integration-worker-token"},
+                files={"file": ("clip.mp4", video, "video/mp4")},
+            )
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertGreaterEqual(response.json()["frame_count"], 1)
+        finally:
+            os.environ.pop("NOBLIM_WORKER_TOKEN", None)
+
     def test_rejects_empty_or_oversized_upload(self):
         with self.assertRaises(MediaToolError):
             prepare_audio(b"")
