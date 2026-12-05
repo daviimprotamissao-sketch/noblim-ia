@@ -30,6 +30,14 @@
           }
         },
         {
+          "client_id": "386756657799-tqvbq3iklldd83j7ne0n76rhb3u1ml3l.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.xtra.noblimservice",
+            "certificate_hash": "10979258f52b367a9fd154d170c0ae10844fe67a"
+          }
+        },
+        {
           "client_id": "386756657799-qvd1gcsdcld6jimva6r24dra4jcs5jav.apps.googleusercontent.com",
           "client_type": 3
         }
