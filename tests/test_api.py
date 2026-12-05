@@ -22,6 +22,8 @@ class NoblimApiTests(unittest.TestCase):
         response = client.get("/v1/capabilities")
         self.assertEqual(response.status_code, 200)
         body = response.json()
+        self.assertEqual(body["audio"]["preprocessing"], "not_configured")
+        self.assertEqual(body["video"]["keyframe_extraction"], "not_configured")
         self.assertEqual(body["audio"]["speech_to_text"], "not_implemented")
         self.assertEqual(body["audio"]["generation"], "not_implemented")
         self.assertEqual(body["video"]["understanding"], "not_implemented")
