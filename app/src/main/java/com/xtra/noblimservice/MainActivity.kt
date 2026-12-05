@@ -2,6 +2,7 @@ package com.xtra.noblimservice
 
 import android.os.Bundle
 import android.view.WindowManager
+import android.app.Activity
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -10,6 +11,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.animateFloat
@@ -58,6 +61,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
@@ -100,6 +104,22 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun NoblimTheme(dark: Boolean, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val window = (context as? Activity)?.window
+    SideEffect {
+        window?.let {
+            it.statusBarColor = android.graphics.Color.TRANSPARENT
+            it.navigationBarColor = android.graphics.Color.TRANSPARENT
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                it.isStatusBarContrastEnforced = false
+                it.isNavigationBarContrastEnforced = false
+            }
+            WindowCompat.getInsetsController(it, it.decorView).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+        }
+    }
     val scheme = if (dark) darkColorScheme(
         primary = Accent,
         secondary = Accent,
@@ -395,7 +415,7 @@ private fun MainWorkspace(
                 modifier = Modifier.fillMaxHeight().width(310.dp),
                 drawerContainerColor = MaterialTheme.colorScheme.surface
             ) {
-                Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+                Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 14.dp)) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 22.dp), verticalAlignment = Alignment.CenterVertically) {
                         NoblimLogo(42)
                         Spacer(Modifier.width(12.dp))
@@ -565,7 +585,13 @@ private fun MainWorkspace(
             }
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
-                AnimatedContent(targetState = section, label = "workspace-section") { target ->
+                AnimatedContent(
+                    targetState = section,
+                    transitionSpec = {
+                        fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(160))
+                    },
+                    label = "workspace-section"
+                ) { target ->
                     when (target) {
                         "Início", "Conversa" -> {
                             if (messages.isEmpty()) HomeContent(nickname)
