@@ -51,7 +51,7 @@ data class MediaInput(
 ) {
     init {
         require(uri.isNotBlank() && uri.length <= 4096)
-        require(mimeType.matches(Regex("[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+")))
+        require(mimeType.matches(Regex("[A-Za-z0-9.+-]+/[A-Za-z0-9.+-]+")))
         require(displayName == null || displayName.length <= 255)
     }
 }
