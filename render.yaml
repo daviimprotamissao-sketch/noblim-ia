@@ -9,5 +9,5 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.11
-      - key: NOBLIM_API_TOKEN
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
         sync: false

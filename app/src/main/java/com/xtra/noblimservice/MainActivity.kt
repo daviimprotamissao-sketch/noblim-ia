@@ -76,8 +76,7 @@ import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.util.UUID
-import com.xtra.noblimservice.engine.*
-import com.xtra.noblimservice.security.ApiKeyVault
+import com.xtra.noblimservice.network.OnepipeApiClient
 
 private val Accent = Color(0xFF58D6B0)
 private val DarkBackground = Color(0xFF101114)
@@ -369,20 +368,14 @@ private fun MainWorkspace(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val vault = remember { ApiKeyVault(context) }
     val preferenceStore = remember { context.getSharedPreferences("noblim_settings", 0) }
     var responseStyle by rememberSaveable { mutableStateOf(preferenceStore.getString("response_style", "Equilibrado") ?: "Equilibrado") }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     var section by rememberSaveable { mutableStateOf("Início") }
     var prompt by rememberSaveable { mutableStateOf("") }
     var currentConversation by rememberSaveable { mutableStateOf("") }
-    var providerName by rememberSaveable { mutableStateOf("Groq") }
-    var providerId by rememberSaveable { mutableStateOf("groq") }
-    var baseUrl by rememberSaveable { mutableStateOf("https://api.groq.com/openai/v1") }
-    var model by rememberSaveable { mutableStateOf("llama-3.3-70b-versatile") }
-    var apiKey by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("Configure um provedor para conversar.") }
+    var status by remember { mutableStateOf("Conecte o servidor próprio Onepipe para conversar.") }
     var nickname by rememberSaveable { mutableStateOf(user.displayName ?: "Coruja") }
     val messages = remember { mutableStateListOf<ChatLine>() }
     var conversations by remember { mutableStateOf<List<ConversationItem>>(emptyList()) }
@@ -550,37 +543,28 @@ private fun MainWorkspace(
                                             conversationRef.collection("messages").document(userLine.id).set(
                                                 mapOf("role" to "Você", "text" to question, "createdAt" to FieldValue.serverTimestamp())
                                             ).await()
-                                            val key = runCatching { vault.get(providerId) }.getOrNull()
-                                            if (key.isNullOrBlank()) {
-                                                val warning = "Configure sua chave de API em Configurações e Contas → Provedores."
-                                                messages.add(ChatLine(UUID.randomUUID().toString(), "Noblim", warning))
-                                            } else {
-                                                val history = messages.dropLast(1).mapNotNull {
-                                                    when (it.role) {
-                                                        "Você" -> ChatMessage(ChatMessage.Role.USER, it.text)
-                                                        "Noblim" -> ChatMessage(ChatMessage.Role.ASSISTANT, it.text)
-                                                        else -> null
-                                                    }
+                                                val idToken = user.getIdToken(false).await().token
+                                                    ?: error("O Firebase não retornou um token de acesso.")
+                                                val history = messages.dropLast(1).takeLast(12).joinToString("\n") {
+                                                    val role = if (it.role == "Você") "Usuário" else "Noblim"
+                                                    "$role: ${it.text}"
+                                                }.takeLast(7500)
+                                                val fullPrompt = buildString {
+                                                    append("Você é Onepipe, o modelo próprio do Noblim. ")
+                                                    append(responseStyleInstruction(responseStyle))
+                                                    if (history.isNotBlank()) append("\n\nHistórico recente:\n").append(history)
+                                                    append("\n\nUsuário: ").append(question.takeLast(3500)).append("\nOnepipe:")
                                                 }
-                                                val provider = OpenAiCompatibleProvider(OpenAiProviderConfig(providerId, providerName, baseUrl, model, key))
-                                                val registry = ProviderRegistry().apply { register(provider) }
-                                                status = "Consultando o modelo…"
-                                                val answer = AgentEngine(registry, ToolRegistry()).respond(
-                                                    AgentRequest(ConversationId(conversationId), question, systemInstruction = responseStyleInstruction(responseStyle)), providerId, history
-                                                ).text
-                                                status = "Formatando resposta…"
+                                                status = "Consultando o Onepipe…"
+                                                val answer = OnepipeApiClient().generate(BuildConfig.NOBLIM_API_BASE_URL, idToken, fullPrompt)
                                                 val assistantLine = ChatLine(UUID.randomUUID().toString(), "Noblim", answer)
                                                 messages.add(assistantLine)
                                                 conversationRef.collection("messages").document(assistantLine.id).set(
                                                     mapOf("role" to "Noblim", "text" to answer, "createdAt" to FieldValue.serverTimestamp())
                                                 ).await()
-                                                conversationRef.update("updatedAt", FieldValue.serverTimestamp()).await()
-                                                status = "Gerando título da conversa…"
-                                                val title = runCatching {
-                                                    provider.generate("Crie um título curto em português brasileiro, com no máximo 6 palavras, para esta conversa. Retorne somente o título, sem aspas.", history + ChatMessage(ChatMessage.Role.USER, question)).trim().removeSurrounding("\"").take(72)
-                                                }.getOrNull()?.takeIf { it.isNotBlank() }
-                                                if (title != null) conversationRef.update("title", title).await()
-                                            }
+                                                conversationRef.update(
+                                                    mapOf("updatedAt" to FieldValue.serverTimestamp(), "title" to question.take(72))
+                                                ).await()
                                             refreshConversations()
                                         } catch (e: Exception) {
                                             status = "Falha ao salvar ou responder: ${e.localizedMessage ?: "erro desconhecido"}"
@@ -645,10 +629,6 @@ private fun MainWorkspace(
                                     status = "Perfil atualizado."
                                 } catch (e: Exception) { status = "Falha ao salvar perfil: ${e.localizedMessage}" }
                             }
-                        }, providerName, { providerName = it }, providerId, { providerId = it }, baseUrl, { baseUrl = it }, model, { model = it }, apiKey, { apiKey = it }, onSaveProvider = { name, id, url, modelName, key ->
-                            providerName = name; providerId = id; baseUrl = url; model = modelName
-                            if (key.isNotBlank()) vault.put(id, key)
-                            status = "Configurações do provedor salvas neste aparelho."
                         }, onSignOut = { auth.signOut() })
                         "Artefatos" -> EmptyFeatureScreen("Artefatos", "Seus documentos e resultados gerados ficarão organizados aqui.", Icons.Outlined.FolderOpen)
                         "Imagens" -> EmptyFeatureScreen("Imagens", "A galeria de imagens geradas ficará disponível aqui.", Icons.Outlined.Image)
@@ -768,15 +748,8 @@ private fun AccountSettings(
     user: FirebaseUser,
     nickname: String,
     onSaveProfile: (String, String) -> Unit,
-    providerName: String, setProviderName: (String) -> Unit,
-    providerId: String, setProviderId: (String) -> Unit,
-    baseUrl: String, setBaseUrl: (String) -> Unit,
-    model: String, setModel: (String) -> Unit,
-    apiKey: String, setApiKey: (String) -> Unit,
-    onSaveProvider: (String, String, String, String, String) -> Unit,
     onSignOut: () -> Unit
 ) {
-    var showProviders by rememberSaveable { mutableStateOf(false) }
     var displayName by rememberSaveable(user.uid) { mutableStateOf(user.displayName ?: "") }
     var nicknameInput by rememberSaveable(user.uid) { mutableStateOf(nickname) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -792,16 +765,12 @@ private fun AccountSettings(
                 TextButton(onClick = onSignOut) { Text("Sair da conta") }
             }
         }
-        OutlinedButton(onClick = { showProviders = !showProviders }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (showProviders) "Ocultar provedores" else "Provedores e modelos")
-        }
-        if (showProviders) {
-            OutlinedTextField(providerName, setProviderName, Modifier.fillMaxWidth(), label = { Text("Nome do provedor") }, singleLine = true)
-            OutlinedTextField(providerId, setProviderId, Modifier.fillMaxWidth(), label = { Text("ID (ex.: groq)") }, singleLine = true)
-            OutlinedTextField(baseUrl, setBaseUrl, Modifier.fillMaxWidth(), label = { Text("URL base HTTPS") }, singleLine = true)
-            OutlinedTextField(model, setModel, Modifier.fillMaxWidth(), label = { Text("Modelo") }, singleLine = true)
-            OutlinedTextField(apiKey, setApiKey, Modifier.fillMaxWidth(), label = { Text("API key") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
-            Button(onClick = { onSaveProvider(providerName, providerId, baseUrl, model, apiKey); setApiKey("") }, modifier = Modifier.fillMaxWidth()) { Text("Salvar provedor") }
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Motor próprio Onepipe", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                Text("O Noblim usa o endpoint oficial configurado na compilação. O token Firebase nunca é enviado para um endereço editável dentro do aplicativo.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                Text(BuildConfig.NOBLIM_API_BASE_URL, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+            }
         }
     }
 }
