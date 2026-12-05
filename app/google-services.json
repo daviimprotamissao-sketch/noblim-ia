@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "386756657799",
+    "project_id": "noblim-ia",
+    "storage_bucket": "noblim-ia.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:386756657799:android:bc8b4be295d665adde6e22",
+        "android_client_info": {
+          "package_name": "com.xtra.noblimservice"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAcD9fzeMKWxy6WZR_8FwJDac6BbcmY1uU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
