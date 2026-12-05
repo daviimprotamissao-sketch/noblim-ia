@@ -58,6 +58,8 @@ def main():
     a = p.parse_args()
     if min(a.steps, a.batch_size, a.block_size, a.width, a.layers, a.heads, a.vocab_size, a.eval_interval, a.eval_batches) < 1:
         p.error("training dimensions and intervals must be positive")
+    if a.tokenizer_sample_bytes < 1000:
+        p.error("tokenizer-sample-bytes must be at least 1000")
     random.seed(a.seed)
     torch.manual_seed(a.seed)
     if torch.cuda.is_available():
@@ -65,9 +67,8 @@ def main():
     train_path, val_path = Path(a.data), Path(a.validation_data)
     train_text = train_path.read_text(encoding="utf-8")
     val_text = val_path.read_text(encoding="utf-8")
-    if a.tokenizer_sample_bytes < 1000:
-        p.error("tokenizer-sample-bytes must be at least 1000")
-    tokenizer_sample = train_text.encode("utf-8")[:a.tokenizer_sample_bytes].decode("utf-8", errors="ignore")
+    sample_bytes = train_text.encode("utf-8")[:a.tokenizer_sample_bytes]
+    tokenizer_sample = sample_bytes.decode("utf-8", errors="ignore")
     tokenizer = BPETokenizer.train(tokenizer_sample, a.vocab_size)
     train_ids = torch.tensor(tokenizer.encode(train_text), dtype=torch.long)
     val_ids = torch.tensor(tokenizer.encode(val_text), dtype=torch.long)
@@ -97,11 +98,11 @@ def main():
             val_loss = evaluate(model, val_ids, a.block_size, a.batch_size, a.eval_batches, device)
             print(f"step={step} train_loss={float(loss):.4f} val_loss={val_loss:.4f} lr={lr:.7g} device={device}", flush=True)
         if a.save_every and step % a.save_every == 0 and step != a.steps:
-            save_checkpoint(output, payload(model, optimizer, tokenizer, a, step, train_path, val_path))
-    save_checkpoint(output, payload(model, optimizer, tokenizer, a, a.steps, train_path, val_path))
+            save_checkpoint(output, payload(model, optimizer, tokenizer, a, step, train_path, val_path, len(sample_bytes)))
+    save_checkpoint(output, payload(model, optimizer, tokenizer, a, a.steps, train_path, val_path, len(sample_bytes)))
     print(f"saved={output}", flush=True)
 
-def payload(model, optimizer, tokenizer, args, step, train_path, val_path):
+def payload(model, optimizer, tokenizer, args, step, train_path, val_path, tokenizer_training_bytes):
     return {
         "format": "onepipe-checkpoint-v2", "config": model.config_dict(),
         "state_dict": {k: v.detach().cpu() for k, v in model.state_dict().items()},
@@ -111,7 +112,8 @@ def payload(model, optimizer, tokenizer, args, step, train_path, val_path):
             "train_sha256": digest(train_path), "validation_sha256": digest(val_path),
             "train_tokens": len(tokenizer.encode(train_path.read_text(encoding="utf-8"))),
             "validation_tokens": len(tokenizer.encode(val_path.read_text(encoding="utf-8"))),
-            "validation_is_separate_file": True, "vocab_size": tokenizer.vocab_size,\n            "tokenizer_training_bytes": len(tokenizer_sample.encode("utf-8")),
+            "validation_is_separate_file": True, "vocab_size": tokenizer.vocab_size,
+            "tokenizer_training_bytes": tokenizer_training_bytes,
             "block_size": args.block_size, "width": args.width, "layers": args.layers, "heads": args.heads}
     }
 
