@@ -19,7 +19,11 @@ This is a train-from-random-initialization research prototype, **not a capable
 assistant yet**. Training loss alone does not establish instruction following,
 factuality, coding ability, safety, or Portuguese quality.
 
-## Phone-friendly GPU training\n\nA Google Colab notebook is provided at `notebooks/Onepipe_Training_Colab.ipynb`. Open it in Colab, select a GPU runtime, upload an authorized text corpus, train/evaluate Onepipe, and save the checkpoint to Google Drive. It uses this repository's own training scripts; it does not fetch pretrained model weights.\n\n## Prepare data
+## Phone-friendly GPU training
+
+A Google Colab notebook is provided at `notebooks/Onepipe_Training_Colab.ipynb`. Open it in Colab, select a GPU runtime, upload an authorized text corpus, train/evaluate Onepipe, and save the checkpoint to Google Drive. It uses this repository's own training scripts; it does not fetch pretrained model weights.
+
+## Prepare data
 
 Use only datasets you are legally authorized to process. Verify license,
 provenance, consent, privacy, and absence of secrets/private conversations.
