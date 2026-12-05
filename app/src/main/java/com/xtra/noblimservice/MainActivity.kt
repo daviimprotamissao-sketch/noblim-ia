@@ -533,7 +533,7 @@ private fun MainWorkspace(
                 AnimatedContent(targetState = section, label = "workspace-section") { target ->
                     when (target) {
                         "Início", "Conversa" -> {
-                            if (messages.isEmpty()) HomeContent(status)
+                            if (messages.isEmpty()) HomeContent(user.displayName ?: "Coruja")
                             else LazyColumn(
                                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                                 state = listState,
@@ -542,9 +542,9 @@ private fun MainWorkspace(
                             ) {
                                 items(messages, key = { it.id }) { line ->
                                     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (line.role == "Você") Alignment.End else Alignment.Start) {
-                                        Text(line.role, color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(if (line.role == "Você") (user.displayName ?: "Você") else "Noblim", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                         Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(16.dp)) {
-                                            Text(line.text, Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onSurface)
+                                            FormattedMessage(line.text, Modifier.padding(14.dp))
                                         }
                                     }
                                 }
@@ -569,19 +569,18 @@ private fun MainWorkspace(
 }
 
 @Composable
-private fun HomeContent(status: String) {
+private fun HomeContent(nickname: String) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 28.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text("Seu espaço.", fontSize = 34.sp, fontWeight = FontWeight.SemiBold)
-        Text("Suas ferramentas.", fontSize = 34.sp, fontWeight = FontWeight.SemiBold)
+        Text("Boa noite, ${nickname}.", fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(12.dp))
-        Text("Um ambiente de trabalho inteligente, extensível e sob seu controle.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp)
+        Text("O que vamos criar hoje?", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp)
         Spacer(Modifier.height(26.dp))
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.padding(18.dp)) {
-                Text("NÚCLEO NOBLIM", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, letterSpacing = 1.5.sp)
+                Text("Ferramentas de criação e produtividade", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 Spacer(Modifier.height(8.dp))
                 Text("Pronto para trabalhar", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
@@ -707,6 +706,56 @@ private fun NoblimThinking() {
             }
         }
         Text("Noblim está pensando", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun FormattedMessage(text: String, modifier: Modifier = Modifier) {
+    val lines = text.split("\n")
+    var inCode = false
+    val code = StringBuilder()
+    val fence = 96.toChar().toString().repeat(3)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        lines.forEach { line ->
+            if (line.trimStart().startsWith(fence)) {
+                if (inCode) {
+                    Surface(color = Color(0xFF151922), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        Text(code.toString().trimEnd(), Modifier.padding(12.dp), color = Color(0xFFE6EAF2), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 12.sp)
+                    }
+                    code.clear()
+                }
+                inCode = !inCode
+            } else if (inCode) code.append(line).append("\n")
+            else if (line.isBlank()) Spacer(Modifier.height(3.dp))
+            else {
+                val heading = line.startsWith("#")
+                val clean = line.replace(Regex("^#{1,4}\\s*"), "").replace(Regex("^[-*]\\s+"), "• ")
+                Text(inlineMarkdown(clean), color = MaterialTheme.colorScheme.onSurface, fontSize = if (heading) 16.sp else 14.sp, fontWeight = if (heading) FontWeight.SemiBold else FontWeight.Normal)
+            }
+        }
+        if (inCode && code.isNotEmpty()) Surface(color = Color(0xFF151922), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Text(code.toString().trimEnd(), Modifier.padding(12.dp), color = Color(0xFFE6EAF2), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun inlineMarkdown(source: String): androidx.compose.ui.text.AnnotatedString {
+    return androidx.compose.ui.text.buildAnnotatedString {
+        val tick = 96.toChar()
+        val regex = Regex("(\\*\\*.+?\\*\\*|[" + tick + "][^" + tick + "]+[" + tick + "]|\\*[^*]+\\*)")
+        var cursor = 0
+        regex.findAll(source).forEach { match ->
+            append(source.substring(cursor, match.range.first))
+            val token = match.value
+            when {
+                token.startsWith("**") -> { pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append(token.removePrefix("**").removeSuffix("**")); pop() }
+                token.first() == tick -> { pushStyle(androidx.compose.ui.text.SpanStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, background = MaterialTheme.colorScheme.surfaceVariant)); append(token.trim(tick)); pop() }
+                else -> { pushStyle(androidx.compose.ui.text.SpanStyle(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)); append(token.trim('*')); pop() }
+            }
+            cursor = match.range.last + 1
+        }
+        append(source.substring(cursor))
     }
 }
 
