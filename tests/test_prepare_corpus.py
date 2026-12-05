@@ -15,7 +15,8 @@ class CorpusPreparationTests(unittest.TestCase):
     def test_deduplicates_documents_and_tracks_sources(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "a.txt"
-            source.write_text("Documento de treinamento válido com conteúdo suficiente.\n" * 2, encoding="utf-8")
+            paragraph = "Documento de treinamento válido com conteúdo suficiente."
+            source.write_text(paragraph + "\n\n" + paragraph, encoding="utf-8")
             documents, skipped, sources = collect_documents([source], 10)
             self.assertEqual(len(documents), 1)
             self.assertEqual(skipped, 0)
@@ -25,7 +26,7 @@ class CorpusPreparationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / "corpus.txt"
-            source.write_text("\n".join(
+            source.write_text("\n\n".join(
                 f"Documento {i} com conteúdo único e suficiente para avaliação." for i in range(30)
             ), encoding="utf-8")
             output = root / "prepared"
