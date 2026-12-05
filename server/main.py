@@ -1,33 +1,42 @@
-"""Small Render-friendly Noblim control-plane API; no fake model fallback."""
+"""Render-friendly Noblim control-plane API; inference runs on a Noblim worker."""
 import os
-from pathlib import Path
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
+from server.capabilities import snapshot
+from server.runtime import RuntimeUnavailable, generate as runtime_generate
 
-app = FastAPI(title="Noblim API", version="0.1.0")
+app = FastAPI(title="Noblim API", version="0.2.0")
+
 
 class GenerateRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=12000)
     max_new_tokens: int = Field(default=128, ge=1, le=1024)
 
+
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "noblim-api"}
 
+
 @app.get("/v1/models")
 def models():
-    checkpoint = os.getenv("ONEPIPE_CHECKPOINT", "")
-    ready = bool(checkpoint) and Path(checkpoint).is_file()
-    return {"data": [{"id": "onepipe", "owned_by": "noblim", "status": "ready" if ready else "not_trained_or_not_configured"}]}
+    language = snapshot()["language"]
+    return {"data": [{"id": "onepipe", "owned_by": "noblim", "status": language["status"]}]}
+
+
+@app.get("/v1/capabilities")
+def capabilities():
+    return snapshot()
+
 
 @app.post("/v1/generate")
 def generate(request: GenerateRequest, authorization: str | None = Header(default=None)):
-    expected = os.getenv("NOBLIM_API_TOKEN", "")
+    expected = os.getenv("NOBLIM_API_TOKEN", "").strip()
     if not expected:
-        raise HTTPException(status_code=503, detail="API token is not configured")
+        raise HTTPException(status_code=503, detail="Noblim API token is not configured")
     if authorization != f"Bearer {expected}":
         raise HTTPException(status_code=401, detail="Unauthorized")
-    checkpoint = os.getenv("ONEPIPE_CHECKPOINT", "")
-    if not checkpoint or not Path(checkpoint).is_file():
-        raise HTTPException(status_code=503, detail="Onepipe checkpoint is not available; no response was generated")
-    raise HTTPException(status_code=501, detail="Checkpoint detected, but production inference adapter is not implemented yet")
+    try:
+        return runtime_generate(request.prompt, request.max_new_tokens)
+    except RuntimeUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
