@@ -15,6 +15,9 @@ android {
         targetSdk = 35
         versionCode = 10000
         versionName = "1.0.0"
+        val apiBaseUrl = System.getenv("NOBLIM_API_BASE_URL")?.trim()?.trimEnd('/')
+            ?.takeIf { it.startsWith("https://") } ?: "https://noblim-api.onrender.com"
+        buildConfigField("String", "NOBLIM_API_BASE_URL", "\"$apiBaseUrl\"")
     }
 
     // CI can provide a persistent debug keystore through GitHub Actions secrets.
@@ -62,7 +65,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
 dependencies {
