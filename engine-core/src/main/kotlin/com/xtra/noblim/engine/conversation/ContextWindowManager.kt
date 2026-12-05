@@ -30,7 +30,7 @@ class ContextWindowManager(private val maxContextCharacters: Int) {
         }
 
         return buildList {
-            if (normalizedSystem != null) add(InferenceMessage(MessageRole.ASSISTANT, normalizedSystem))
+            if (normalizedSystem != null) add(InferenceMessage(MessageRole.SYSTEM, normalizedSystem))
             selected.forEach { add(InferenceMessage(it.role, it.content)) }
             add(InferenceMessage(MessageRole.USER, currentUserText))
         }
