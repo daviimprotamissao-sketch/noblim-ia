@@ -22,7 +22,6 @@ import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Menu
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -104,8 +103,7 @@ private fun NoblimHome() {
 
                 Spacer(Modifier.height(34.dp))
                 Text(
-                    "Seu espaço.
-Suas ferramentas.",
+                    "Seu espaço.\\nSuas ferramentas.",
                     fontSize = 31.sp,
                     lineHeight = 37.sp,
                     fontWeight = FontWeight.SemiBold
