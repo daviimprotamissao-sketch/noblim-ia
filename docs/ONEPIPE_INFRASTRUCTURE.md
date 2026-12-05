@@ -41,3 +41,12 @@ docker run --rm -p 8001:8001 \
 ```
 
 The worker returns HTTP 503 until a valid Onepipe checkpoint is present. The sample randomly initialized prototype is not suitable for user-facing inference even if it can technically emit tokens.
+
+
+## Android user authentication
+
+The Android app sends its Firebase Authentication ID token as a bearer token.
+The API verifies it with Firebase Admin using the server-only
+`FIREBASE_SERVICE_ACCOUNT_JSON` secret. Never put the service-account JSON or
+`NOBLIM_API_TOKEN` in the APK. `NOBLIM_API_TOKEN` is optional and reserved
+for trusted server-to-server calls.
