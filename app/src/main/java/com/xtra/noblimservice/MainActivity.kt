@@ -331,6 +331,7 @@ private fun MainWorkspace(
     var apiKey by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Configure um provedor para conversar.") }
+    var nickname by rememberSaveable { mutableStateOf(user.displayName ?: "Coruja") }
     val messages = remember { mutableStateListOf<ChatLine>() }
     var conversations by remember { mutableStateOf<List<ConversationItem>>(emptyList()) }
     val listState = rememberLazyListState()
@@ -342,7 +343,12 @@ private fun MainWorkspace(
     }
 
     LaunchedEffect(user.uid) {
-        runCatching { refreshConversations() }
+        runCatching {
+            refreshConversations()
+            val profile = db.collection("users").document(user.uid).get().await()
+            nickname = profile.getString("nickname")?.takeIf { it.isNotBlank() }
+                ?: user.displayName?.takeIf { it.isNotBlank() } ?: "Coruja"
+        }
     }
     LaunchedEffect(messages.size, busy) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
@@ -379,6 +385,7 @@ private fun MainWorkspace(
                         }
                     }
                     Text("ESPAÇO DE TRABALHO", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, letterSpacing = 1.4.sp, modifier = Modifier.padding(start = 12.dp, bottom = 6.dp))
+                    DrawerNav("Ferramentas", section, Icons.Outlined.AutoAwesome) { section = it; scope.launch { drawerState.close() } }
                     DrawerNav("Artefatos", section, Icons.Outlined.FolderOpen) { section = it; scope.launch { drawerState.close() } }
                     DrawerNav("Imagens", section, Icons.Outlined.Image) { section = it; scope.launch { drawerState.close() } }
                     DrawerNav("Bibliotecas", section, Icons.Outlined.Collections) { section = it; scope.launch { drawerState.close() } }
@@ -533,7 +540,7 @@ private fun MainWorkspace(
                 AnimatedContent(targetState = section, label = "workspace-section") { target ->
                     when (target) {
                         "Início", "Conversa" -> {
-                            if (messages.isEmpty()) HomeContent(user.displayName ?: "Coruja")
+                            if (messages.isEmpty()) HomeContent(nickname)
                             else LazyColumn(
                                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                                 state = listState,
@@ -542,7 +549,7 @@ private fun MainWorkspace(
                             ) {
                                 items(messages, key = { it.id }) { line ->
                                     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (line.role == "Você") Alignment.End else Alignment.Start) {
-                                        Text(if (line.role == "Você") (user.displayName ?: "Você") else "Noblim", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(if (line.role == "Você") nickname else "Noblim", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                         Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(16.dp)) {
                                             FormattedMessage(line.text, Modifier.padding(14.dp))
                                         }
@@ -551,8 +558,21 @@ private fun MainWorkspace(
                                 if (busy) item { NoblimThinking() }
                             }
                         }
+                        "Ferramentas" -> ToolsHubScreen { selected -> status = "$selected ainda precisa de um provedor de mídia compatível." }
                         "Personalizar" -> PersonalizeScreen(darkTheme, onThemeChange)
-                        "Configurações e Contas" -> AccountSettings(user, providerName, { providerName = it }, providerId, { providerId = it }, baseUrl, { baseUrl = it }, model, { model = it }, apiKey, { apiKey = it }, onSaveProvider = { name, id, url, modelName, key ->
+                        "Configurações e Contas" -> AccountSettings(user, nickname, onSaveProfile = { name, nick ->
+                            scope.launch {
+                                try {
+                                    user.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(name).build()).await()
+                                    db.collection("users").document(user.uid).set(
+                                        mapOf("displayName" to name, "nickname" to nick, "updatedAt" to FieldValue.serverTimestamp()),
+                                        SetOptions.merge()
+                                    ).await()
+                                    nickname = nick
+                                    status = "Perfil atualizado."
+                                } catch (e: Exception) { status = "Falha ao salvar perfil: ${e.localizedMessage}" }
+                            }
+                        }, providerName, { providerName = it }, providerId, { providerId = it }, baseUrl, { baseUrl = it }, model, { model = it }, apiKey, { apiKey = it }, onSaveProvider = { name, id, url, modelName, key ->
                             providerName = name; providerId = id; baseUrl = url; model = modelName
                             if (key.isNotBlank()) vault.put(id, key)
                             status = "Configurações do provedor salvas neste aparelho."
