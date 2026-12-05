@@ -14,7 +14,7 @@ value class ConversationId(val value: String) {
     }
 }
 
-enum class MessageRole { USER, ASSISTANT }
+enum class MessageRole { SYSTEM, USER, ASSISTANT }
 
 data class ConversationMessage(
     val id: String = UUID.randomUUID().toString(),
