@@ -45,6 +45,28 @@ jobs:
           test -d "$ANDROID_HOME/platforms/android-35"
           test -d "$ANDROID_HOME/build-tools/35.0.0"
 
+      - name: Configure persistent debug signing
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NOBLIM_DEBUG_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.NOBLIM_DEBUG_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NOBLIM_DEBUG_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NOBLIM_DEBUG_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64" || { echo "Missing NOBLIM_DEBUG_KEYSTORE_BASE64"; exit 1; }
+          test -n "$STORE_PASSWORD" || { echo "Missing NOBLIM_DEBUG_STORE_PASSWORD"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "Missing NOBLIM_DEBUG_KEY_ALIAS"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "Missing NOBLIM_DEBUG_KEY_PASSWORD"; exit 1; }
+          KEYSTORE_PATH="$RUNNER_TEMP/noblim-debug.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          echo "NOBLIM_DEBUG_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "NOBLIM_DEBUG_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "NOBLIM_DEBUG_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "NOBLIM_DEBUG_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
 
