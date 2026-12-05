@@ -10,7 +10,7 @@ app = FastAPI(title="Noblim API", version="0.3.0")
 
 class GenerateRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=12000)
-    max_new_tokens: int = Field(default=128, ge=1, le=1024)
+    max_new_tokens: int = Field(default=128, ge=1, le=256)
 
 
 @app.get("/health")
