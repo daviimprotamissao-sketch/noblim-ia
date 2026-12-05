@@ -56,7 +56,9 @@ jobs:
           test -n "$APK"
           echo "Debug APK: $APK"
           echo "Certificate fingerprints (SHA-1 and SHA-256):"
-          keytool -printcert -jarfile "$APK" | grep -E 'SHA1:|SHA256:'
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+test -x "$APKSIGNER"
+"$APKSIGNER" verify --print-certs "$APK"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
