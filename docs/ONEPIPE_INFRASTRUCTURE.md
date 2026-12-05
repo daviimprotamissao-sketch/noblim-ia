@@ -21,3 +21,23 @@ The API currently reports image, audio, and video as `not_implemented`. Those ca
 ## Onepipe training
 
 The repository's tiny decoder-only Transformer is a from-scratch research prototype. It is useful for validating tokenization and the training loop, not as a practical assistant. Training requires a rights-cleared corpus, held-out validation data, accelerator compute, reproducible checkpoints, and documented evaluation.
+
+## Worker container
+
+The repository includes a minimal self-hosted worker in `worker/`. Build the image from the repository root:
+
+```bash
+docker build -f worker/Dockerfile -t onepipe-worker .
+```
+
+Run it with a trained checkpoint mounted read-only and a worker-only secret:
+
+```bash
+docker run --rm -p 8001:8001 \
+  -e ONEPIPE_CHECKPOINT=/models/onepipe.pt \
+  -e NOBLIM_WORKER_TOKEN=replace-with-a-long-random-secret \
+  -v /absolute/path/to/checkpoints:/models:ro \
+  onepipe-worker
+```
+
+The worker returns HTTP 503 until a valid Onepipe checkpoint is present. The sample randomly initialized prototype is not suitable for user-facing inference even if it can technically emit tokens.
