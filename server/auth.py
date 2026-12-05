@@ -21,7 +21,12 @@ def verify_firebase_id_token(token: str) -> str:
     try:
         import firebase_admin
         from firebase_admin import auth, credentials
+    except ImportError as exc:
+        raise AuthenticationConfigurationError(
+            "Firebase Admin SDK is not installed"
+        ) from exc
 
+    try:
         try:
             app = firebase_admin.get_app("noblim-api")
         except ValueError:
@@ -29,22 +34,20 @@ def verify_firebase_id_token(token: str) -> str:
             app = firebase_admin.initialize_app(
                 credentials.Certificate(service_account), name="noblim-api"
             )
-        claims = auth.verify_id_token(token, app=app, check_revoked=True)
-        uid = claims.get("uid") or claims.get("sub")
-        if not isinstance(uid, str) or not uid:
-            raise InvalidBearerToken("Firebase token has no user identity")
-        return uid
-    except AuthenticationConfigurationError:
-        raise
-    except InvalidBearerToken:
-        raise
     except Exception as exc:
-        # Do not leak certificate, token, or Firebase internals to the client.
-        if exc.__class__.__module__.startswith("firebase_admin"):
-            raise InvalidBearerToken("Invalid Firebase ID token") from exc
+        # Do not expose credential contents or initialization details to clients.
         raise AuthenticationConfigurationError(
             "Firebase Admin authentication could not be initialized"
         ) from exc
+
+    try:
+        claims = auth.verify_id_token(token, app=app, check_revoked=True)
+    except Exception as exc:
+        raise InvalidBearerToken("Invalid Firebase ID token") from exc
+    uid = claims.get("uid") or claims.get("sub")
+    if not isinstance(uid, str) or not uid:
+        raise InvalidBearerToken("Firebase token has no user identity")
+    return uid
 
 
 def authenticate(authorization: str | None) -> str:
