@@ -12,7 +12,20 @@
           "package_name": "com.xtra.noblimservice"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "386756657799-s75nkvfo4brhgq3s3elfl0bt17983qqk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.xtra.noblimservice",
+            "certificate_hash": "ad64697514a9241b9282e47a00f6736af220f05f"
+          }
+        },
+        {
+          "client_id": "386756657799-qvd1gcsdcld6jimva6r24dra4jcs5jav.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAcD9fzeMKWxy6WZR_8FwJDac6BbcmY1uU"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "386756657799-qvd1gcsdcld6jimva6r24dra4jcs5jav.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
