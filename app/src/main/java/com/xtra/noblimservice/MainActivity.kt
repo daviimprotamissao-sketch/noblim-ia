@@ -571,7 +571,11 @@ private fun MainWorkspace(
                                 items(messages, key = { it.id }) { line ->
                                     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (line.role == "Você") Alignment.End else Alignment.Start) {
                                         Text(if (line.role == "Você") nickname else "Noblim", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                                        Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(16.dp)) {
+                                        Surface(
+                                            color = if (line.role == "Você") MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+                                            shape = RoundedCornerShape(16.dp),
+                                            modifier = Modifier.fillMaxWidth(if (line.role == "Você") 0.88f else 1f)
+                                        ) {
                                             FormattedMessage(line.text, Modifier.padding(14.dp))
                                         }
                                     }
