@@ -35,6 +35,20 @@ class NoblimApiTests(unittest.TestCase):
         response = client.post("/v1/generate", headers={"Authorization": "Bearer wrong"}, json={"prompt": "Olá"})
         self.assertEqual(response.status_code, 401)
 
+    @patch("server.auth.verify_firebase_id_token", return_value="firebase-user")
+    def test_generation_accepts_verified_firebase_identity(self, mocked_verify):
+        os.environ["FIREBASE_SERVICE_ACCOUNT_JSON"] = "{}"
+        os.environ["ONEPIPE_RUNTIME_URL"] = "https://onepipe.internal"
+        os.environ["ONEPIPE_RUNTIME_TOKEN"] = "worker-secret"
+        with patch("server.main.runtime_generate", return_value={"text": "Resposta Onepipe", "model": "onepipe"}):
+            response = client.post(
+                "/v1/generate",
+                headers={"Authorization": "Bearer firebase-id-token"},
+                json={"prompt": "Olá"},
+            )
+        self.assertEqual(response.status_code, 200)
+        mocked_verify.assert_called_once_with("firebase-id-token")
+
     @patch("server.main.runtime_generate", return_value={"text": "Olá! Sou o Onepipe.", "model": "onepipe"})
     @patch("server.main.authenticate", return_value="user-123")
     def test_generation_forwards_to_configured_runtime(self, mocked_auth, mocked):
