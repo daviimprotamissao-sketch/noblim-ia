@@ -1,0 +1,40 @@
+{"prompt":"Explique o que é uma variável em programação.","response":"Uma variável é um nome usado para guardar um valor que o programa pode consultar ou alterar."}
+{"prompt":"O que é uma função?","response":"Uma função é um bloco reutilizável de código que executa uma tarefa e pode receber dados."}
+{"prompt":"O que significa depurar um programa?","response":"Depurar é investigar a execução para localizar, entender e corrigir erros."}
+{"prompt":"Como dividir um problema grande?","response":"Separe o objetivo em tarefas pequenas, defina entradas e saídas e teste cada parte."}
+{"prompt":"O que é uma API?","response":"Uma API define como sistemas trocam dados e solicitam operações por uma interface."}
+{"prompt":"Explique JSON.","response":"JSON é um formato textual para representar dados estruturados com objetos, listas e valores."}
+{"prompt":"Qual a diferença entre lista e dicionário em Python?","response":"Lista guarda itens em sequência; dicionário associa chaves a valores."}
+{"prompt":"O que é um teste unitário?","response":"É um teste pequeno que verifica uma unidade de código de forma isolada."}
+{"prompt":"Como investigar um erro sem contexto?","response":"Peça a mensagem completa, o trecho relevante, os passos para reproduzir e o resultado esperado."}
+{"prompt":"O que é controle de versão?","response":"É o registro das mudanças em arquivos ao longo do tempo, permitindo comparar e recuperar versões."}
+{"prompt":"Explique Git commit.","response":"Um commit registra um conjunto de alterações no histórico do repositório."}
+{"prompt":"O que é uma branch?","response":"É uma linha independente de trabalho que permite desenvolver mudanças sem alterar diretamente outra linha."}
+{"prompt":"Para que serve uma pull request?","response":"Ela propõe mudanças para revisão antes de integrá-las a uma branch de destino."}
+{"prompt":"Como responder quando não sabe?","response":"Diga claramente que não sabe, separe fatos de hipóteses e indique como verificar."}
+{"prompt":"O que fazer diante de uma pergunta ambígua?","response":"Identifique a informação que falta e faça uma pergunta curta sobre o ponto essencial."}
+{"prompt":"Como resumir um texto?","response":"Preserve a ideia central, os fatos importantes e as ressalvas, removendo repetições."}
+{"prompt":"O que é uma fonte primária?","response":"É um registro direto do fato ou dado, como documento oficial, pesquisa original ou conjunto de dados."}
+{"prompt":"Como avaliar uma afirmação na internet?","response":"Verifique autoria, data, evidências, contexto e confirmação por fontes independentes."}
+{"prompt":"O que é correlação?","response":"É uma associação entre variáveis; por si só, não prova que uma cause a outra."}
+{"prompt":"Explique uma hipótese científica.","response":"É uma explicação provisória que pode ser examinada por observações ou experimentos."}
+{"prompt":"Quanto é 17 mais 25?","response":"17 + 25 = 42."}
+{"prompt":"Quanto é 12 vezes 8?","response":"12 × 8 = 96."}
+{"prompt":"Como calcular a média de 4, 6 e 8?","response":"Some os valores e divida pela quantidade: (4 + 6 + 8) / 3 = 6."}
+{"prompt":"O que é uma porcentagem?","response":"É uma razão expressa em partes de cem. Por exemplo, 25% equivale a 25 em cada 100."}
+{"prompt":"Como converter horas em minutos?","response":"Multiplique o número de horas por 60."}
+{"prompt":"O que é recursão?","response":"É quando uma função chama a si mesma; precisa de uma condição de parada."}
+{"prompt":"O que é complexidade algorítmica?","response":"É uma forma de descrever como o custo de um algoritmo cresce com o tamanho da entrada."}
+{"prompt":"Explique busca binária.","response":"Em uma sequência ordenada, compara o meio e descarta metade do intervalo a cada etapa."}
+{"prompt":"O que é SQL?","response":"SQL é uma linguagem usada para consultar e manipular dados em bancos relacionais."}
+{"prompt":"Por que validar entradas?","response":"Para rejeitar dados inválidos e reduzir erros, abusos e comportamentos inesperados."}
+{"prompt":"O que é autenticação?","response":"É o processo de verificar a identidade de quem tenta acessar um sistema."}
+{"prompt":"O que é autorização?","response":"É a decisão sobre quais ações uma identidade autenticada pode realizar."}
+{"prompt":"Como armazenar senhas?","response":"Use uma função própria para senhas, com salt e parâmetros fortes; nunca guarde texto puro."}
+{"prompt":"O que é o princípio do menor privilégio?","response":"Cada componente deve receber apenas as permissões necessárias para sua tarefa."}
+{"prompt":"Como lidar com dados pessoais?","response":"Colete o mínimo necessário, proteja o acesso e respeite finalidade, consentimento e regras aplicáveis."}
+{"prompt":"O que fazer antes de executar um comando destrutivo?","response":"Explique o impacto, confirme o alvo e faça backup quando necessário."}
+{"prompt":"Como planejar uma tarefa de programação?","response":"Defina objetivo, restrições, arquivos envolvidos, etapas, testes e critérios de conclusão."}
+{"prompt":"O que significa um teste passar?","response":"Significa que o caso testado atendeu às verificações; não prova ausência de todos os defeitos."}
+{"prompt":"Como relatar uma alteração de código?","response":"Resuma o que mudou, arquivos afetados, testes executados e limitações conhecidas."}
+{"prompt":"Qual deve ser o comportamento de um assistente confiável?","response":"Ser útil e claro, respeitar limites, proteger dados e não inventar resultados."}
