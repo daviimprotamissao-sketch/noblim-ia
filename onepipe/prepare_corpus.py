@@ -48,15 +48,18 @@ def main():
     args = parser.parse_args()
     if not 0 < args.validation_fraction < 0.5 or args.min_chars < 1:
         parser.error("validation-fraction must be in (0, 0.5) and min-chars must be positive")
-    source = Path(args.input)
-    inputs = list(source.rglob("*.txt")) if source.is_dir() else [source]
+    source = Path(args.input).resolve()
+    output = Path(args.output_dir).resolve()
+    if source.is_dir():
+        inputs = [item for item in source.rglob("*.txt") if output not in item.resolve().parents]
+    else:
+        inputs = [source]
     documents, skipped_short, sources = collect_documents(inputs, args.min_chars)
     if len(documents) < 2:
         parser.error("at least two unique documents are required")
     random.Random(args.seed).shuffle(documents)
     validation_count = max(1, int(len(documents) * args.validation_fraction))
     validation, training = documents[:validation_count], documents[validation_count:]
-    output = Path(args.output_dir)
     output.mkdir(parents=True, exist_ok=True)
     train_path, validation_path = output / "train.txt", output / "validation.txt"
     train_path.write_text("\n".join(training) + "\n", encoding="utf-8")
