@@ -15,7 +15,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Image as ComposeImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -880,7 +880,7 @@ private fun inlineMarkdown(source: String): androidx.compose.ui.text.AnnotatedSt
 
 @Composable
 private fun NoblimLogo(size: Int) {
-    Image(
+    ComposeImage(
         painter = painterResource(id = R.drawable.noblim_brand),
         contentDescription = "Logotipo oficial do Noblim",
         modifier = Modifier.height(size.dp).width((size * 1.48f).dp),
