@@ -188,7 +188,7 @@ def make_payload(model, optimizer, args, step, train_data, val_data, train_hash,
     return {
         "format": "onepipe-checkpoint-v1",
         "config": model.config_dict(),
-        "state_dict": model.cpu().state_dict(),
+        "state_dict": {name: value.detach().cpu() for name, value in model.state_dict().items()},
         "optimizer_state_dict": optimizer.state_dict(),
         "tokenizer": "utf8-byte-v1",
         "training": {
