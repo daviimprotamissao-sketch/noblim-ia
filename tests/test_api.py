@@ -1,0 +1,50 @@
+import os
+import unittest
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+from server.main import app
+
+client = TestClient(app)
+
+
+class NoblimApiTests(unittest.TestCase):
+    def setUp(self):
+        for key in ("NOBLIM_API_TOKEN", "ONEPIPE_RUNTIME_URL", "ONEPIPE_RUNTIME_TOKEN"):
+            os.environ.pop(key, None)
+
+    def test_health_is_public(self):
+        response = client.get("/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "ok")
+
+    def test_capabilities_do_not_claim_media_models(self):
+        response = client.get("/v1/capabilities")
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["image"]["status"], "not_implemented")
+        self.assertEqual(body["audio"]["status"], "not_implemented")
+        self.assertEqual(body["video"]["status"], "not_implemented")
+
+    def test_generation_requires_api_token(self):
+        response = client.post("/v1/generate", json={"prompt": "Olá"})
+        self.assertEqual(response.status_code, 503)
+
+    def test_generation_rejects_invalid_token(self):
+        os.environ["NOBLIM_API_TOKEN"] = "secret"
+        response = client.post("/v1/generate", headers={"Authorization": "Bearer wrong"}, json={"prompt": "Olá"})
+        self.assertEqual(response.status_code, 401)
+
+    @patch("server.main.runtime_generate", return_value={"text": "Olá! Sou o Onepipe.", "model": "onepipe"})
+    def test_generation_forwards_to_configured_runtime(self, mocked):
+        os.environ["NOBLIM_API_TOKEN"] = "secret"
+        os.environ["ONEPIPE_RUNTIME_URL"] = "https://onepipe.internal"
+        os.environ["ONEPIPE_RUNTIME_TOKEN"] = "worker-secret"
+        response = client.post("/v1/generate", headers={"Authorization": "Bearer secret"}, json={"prompt": "Olá"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["text"], "Olá! Sou o Onepipe.")
+        mocked.assert_called_once()
+
+
+if __name__ == "__main__":
+    unittest.main()
