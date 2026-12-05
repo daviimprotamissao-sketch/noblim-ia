@@ -565,7 +565,6 @@ private fun MainWorkspace(
                                                 conversationRef.update(
                                                     mapOf("updatedAt" to FieldValue.serverTimestamp(), "title" to question.take(72))
                                                 ).await()
-                                            }
                                             refreshConversations()
                                         } catch (e: Exception) {
                                             status = "Falha ao salvar ou responder: ${e.localizedMessage ?: "erro desconhecido"}"
