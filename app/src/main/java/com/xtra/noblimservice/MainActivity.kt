@@ -560,7 +560,7 @@ private fun MainWorkspace(
                         "Artefatos" -> EmptyFeatureScreen("Artefatos", "Seus documentos e resultados gerados ficarão organizados aqui.", Icons.Outlined.FolderOpen)
                         "Imagens" -> EmptyFeatureScreen("Imagens", "A galeria de imagens geradas ficará disponível aqui.", Icons.Outlined.Image)
                         "Bibliotecas" -> EmptyFeatureScreen("Bibliotecas", "Skills, arquivos de referência e materiais ficarão organizados aqui.", Icons.Outlined.Collections)
-                        else -> HomeContent(status)
+                        else -> HomeContent(user.displayName ?: "Coruja")
                     }
                 }
             }
@@ -580,14 +580,8 @@ private fun HomeContent(nickname: String) {
         Spacer(Modifier.height(12.dp))
         Text("O que vamos criar hoje?", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp)
         Spacer(Modifier.height(26.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(20.dp)) {
-            Column(Modifier.padding(18.dp)) {
-                Text("Ferramentas de criação e produtividade", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                Spacer(Modifier.height(8.dp))
-                Text("Converse ou escolha uma ferramenta", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
-        Spacer(Modifier.height(18.dp))
+        Text("Ferramentas", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(12.dp))
         listOf(
             "Gerador de Imagens" to "Criar imagens a partir de texto",
             "Gerador de Áudio" to "Criar voz e áudio",
@@ -596,12 +590,15 @@ private fun HomeContent(nickname: String) {
             "Pesquisa na Web" to "Pesquisar e resumir fontes",
             "Código e Arquivos" to "Analisar e formatar código"
         ).forEach { (title, subtitle) ->
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+            ) {
                 Column(Modifier.padding(15.dp)) {
                     Text(title, fontWeight = FontWeight.SemiBold)
                     Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
-            }
             }
         }
     }
