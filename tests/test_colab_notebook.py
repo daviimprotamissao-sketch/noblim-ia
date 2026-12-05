@@ -19,6 +19,10 @@ class OnepipeColabNotebookTests(unittest.TestCase):
         self.assertIn("onepipe.train", code)
         self.assertIn("onepipe.evaluate", code)
         self.assertIn("onepipe.instruct", code)
+        self.assertIn("onepipe.train_v2", code)
+        self.assertIn("onepipe.evaluate_v2", code)
+        self.assertIn("onepipe.instruct_v2", code)
+        self.assertIn("onepipe.generate_v2", code)
 
 
 if __name__ == "__main__":
