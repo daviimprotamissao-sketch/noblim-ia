@@ -1,12 +1,57 @@
 package com.xtra.noblimservice
 
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Collections
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
@@ -16,354 +61,161 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
-import kotlinx.coroutines.tasks.await
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Menu
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import java.util.UUID
 import com.xtra.noblimservice.engine.*
 import com.xtra.noblimservice.security.ApiKeyVault
-import org.json.JSONObject
 
-private val Black = Color(0xFF000000)
-private val Panel = Color(0xFF111111)
-private val Muted = Color(0xFF9A9A9A)
 private val Accent = Color(0xFF58D6B0)
+private val DarkBackground = Color(0xFF101114)
+private val DarkPanel = Color(0xFF191B20)
+private val DarkSurface = Color(0xFF20232A)
+private val LightBackground = Color(0xFFF5F6F8)
+private val LightPanel = Color(0xFFFFFFFF)
+private val LightSurface = Color(0xFFE9ECF1)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        }
-        setContent { NoblimTheme { NoblimApp() } }
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        setContent { NoblimApp() }
     }
 }
 
 @Composable
-private fun NoblimTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = Accent, secondary = Accent, background = Black, surface = Panel,
-            onBackground = Color.White, onSurface = Color.White
-        ),
-        content = content
+private fun NoblimTheme(dark: Boolean, content: @Composable () -> Unit) {
+    val scheme = if (dark) darkColorScheme(
+        primary = Accent,
+        secondary = Accent,
+        background = DarkBackground,
+        surface = DarkPanel,
+        surfaceVariant = DarkSurface,
+        onBackground = Color(0xFFF4F5F7),
+        onSurface = Color(0xFFF4F5F7),
+        onSurfaceVariant = Color(0xFFB8BDC7),
+        onPrimary = Color(0xFF07110E)
+    ) else lightColorScheme(
+        primary = Color(0xFF167D67),
+        secondary = Color(0xFF167D67),
+        background = LightBackground,
+        surface = LightPanel,
+        surfaceVariant = LightSurface,
+        onBackground = Color(0xFF17191D),
+        onSurface = Color(0xFF17191D),
+        onSurfaceVariant = Color(0xFF555D69),
+        onPrimary = Color.White
     )
+    MaterialTheme(colorScheme = scheme, content = content)
 }
 
-private data class ChatLine(val role: String, val text: String)
+private data class ChatLine(val id: String, val role: String, val text: String)
+private data class ConversationItem(val id: String, val title: String)
 
 @Composable
 private fun NoblimApp() {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val auth = remember { FirebaseAuth.getInstance() }
-    val firestore = remember { FirebaseFirestore.getInstance() }
-    var firebaseUser by remember { mutableStateOf(auth.currentUser) }
-    var authBusy by remember { mutableStateOf(false) }
-    var authError by remember { mutableStateOf("") }
-
-    DisposableEffect(auth) {
-        val listener = FirebaseAuth.AuthStateListener { firebaseUser = it.currentUser }
-        auth.addAuthStateListener(listener)
-        onDispose { auth.removeAuthStateListener(listener) }
-    }
-
-    if (firebaseUser == null) {
-        AuthScreen(
-            busy = authBusy,
-            error = authError,
-            onEmailAuth = { email, password, displayName, register ->
-                scope.launch {
-                    authBusy = true
-                    authError = ""
-                    try {
-                        val result = if (register) auth.createUserWithEmailAndPassword(email.trim(), password).await()
-                            else auth.signInWithEmailAndPassword(email.trim(), password).await()
-                        val user = result.user ?: error("O Firebase não retornou o usuário.")
-                        if (register && displayName.isNotBlank()) {
-                            user.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(displayName.trim()).build()).await()
-                        }
-                        saveUserProfile(firestore, user, "password")
-                    } catch (e: Exception) {
-                        authError = e.localizedMessage ?: "Não foi possível autenticar."
-                    } finally {
-                        authBusy = false
-                    }
-                }
-            },
-            onGoogleToken = { idToken ->
-                scope.launch {
-                    authBusy = true
-                    authError = ""
-                    try {
-                        val credential = GoogleAuthProvider.getCredential(idToken, null)
-                        val user = auth.signInWithCredential(credential).await().user
-                            ?: error("O Google não retornou um usuário.")
-                        saveUserProfile(firestore, user, "google")
-                    } catch (e: Exception) {
-                        authError = e.localizedMessage ?: "Falha no login com Google."
-                    } finally {
-                        authBusy = false
-                    }
-                }
-            }
-        )
-        return
-    }
-
     val prefs = remember { context.getSharedPreferences("noblim_settings", 0) }
-    val vault = remember { ApiKeyVault(context) }
-    var screen by rememberSaveable { mutableStateOf("home") }
-    var drawer by rememberSaveable { mutableStateOf(false) }
-    var prompt by rememberSaveable { mutableStateOf("") }
-    var userName by rememberSaveable { mutableStateOf(prefs.getString("user_name", "") ?: "") }
-    var providerName by rememberSaveable { mutableStateOf(prefs.getString("provider_name", "Groq") ?: "Groq") }
-    var providerId by rememberSaveable { mutableStateOf(prefs.getString("provider_id", "groq") ?: "groq") }
-    var baseUrl by rememberSaveable { mutableStateOf(prefs.getString("base_url", "https://api.groq.com/openai/v1") ?: "") }
-    var model by rememberSaveable { mutableStateOf(prefs.getString("model", "llama-3.3-70b-versatile") ?: "") }
-    var apiKey by rememberSaveable { mutableStateOf("") }
-    var savedKey by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("Configure um provedor para começar.") }
-    val messages = remember { mutableStateListOf<ChatLine>() }
+    var darkTheme by remember { mutableStateOf(prefs.getBoolean("dark_theme", true)) }
+    NoblimTheme(darkTheme) {
+        val auth = remember { FirebaseAuth.getInstance() }
+        val db = remember { FirebaseFirestore.getInstance() }
+        val scope = rememberCoroutineScope()
+        var user by remember { mutableStateOf(auth.currentUser) }
+        var authBusy by remember { mutableStateOf(false) }
+        var authError by remember { mutableStateOf("") }
 
-    Box(Modifier.fillMaxSize().background(Black)) {
-        Column(
-            Modifier.fillMaxSize().padding(
-                start = 20.dp, end = 20.dp,
-                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 10.dp,
-                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 12.dp
-            )
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { drawer = !drawer }) {
-                    Icon(Icons.Outlined.Menu, "Abrir menu", tint = Color.White)
-                }
-                Spacer(Modifier.width(8.dp))
-                NoblimMark()
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Text("NOBLIM", fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                    Text("by xTra Soluções", color = Muted, fontSize = 11.sp)
-                }
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = { messages.clear(); screen = "home" }) {
-                    Icon(Icons.Outlined.Add, "Nova conversa", tint = Color.White)
-                }
-            }
+        DisposableEffect(auth) {
+            val listener = FirebaseAuth.AuthStateListener { user = it.currentUser }
+            auth.addAuthStateListener(listener)
+            onDispose { auth.removeAuthStateListener(listener) }
+        }
 
-            if (drawer) {
-                Card(Modifier.fillMaxWidth().padding(top = 12.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
-                    Column(Modifier.padding(12.dp)) {
-                        DrawerItem("Início") { screen = "home"; drawer = false }
-                        DrawerItem("Conversas") { screen = "chat"; drawer = false }
-                        DrawerItem("Perfil e usuário") { screen = "profile"; drawer = false }
-                        DrawerItem("Provedores e modelos") { screen = "providers"; drawer = false }
-                        DrawerItem("Configurações") { screen = "settings"; drawer = false }
-                        DrawerItem("Sair da conta") { auth.signOut(); drawer = false }
-                    }
-                }
-            } else when (screen) {
-                "providers" -> ProviderScreen(
-                    providerName, { providerName = it }, providerId, { providerId = it },
-                    baseUrl, { baseUrl = it }, model, { model = it }, apiKey, { apiKey = it },
-                    savedKey, status,
-                    onSave = {
+        if (user == null) {
+            AuthScreen(
+                busy = authBusy,
+                error = authError,
+                onEmailAuth = { email, password, displayName, register ->
+                    scope.launch {
+                        authBusy = true
+                        authError = ""
                         try {
-                            require(providerId.matches(Regex("[a-z0-9][a-z0-9._-]{1,63}"))) { "ID inválido: use letras minúsculas, números, ponto ou hífen." }
-                            require(baseUrl.startsWith("https://")) { "O endereço precisa começar com https://" }
-                            require(model.isNotBlank()) { "Informe o identificador do modelo." }
-                            if (apiKey.isNotBlank()) vault.put(providerId, apiKey)
-                            savedKey = vault.get(providerId) != null
-                            prefs.edit().putString("provider_name", providerName).putString("provider_id", providerId)
-                                .putString("base_url", baseUrl).putString("model", model).apply()
-                            apiKey = ""
-                            status = if (savedKey) "Provedor salvo com chave protegida neste dispositivo." else "Dados salvos. Informe uma chave para enviar mensagens."
-                        } catch (e: Exception) { status = e.message ?: "Não foi possível salvar." }
-                    },
-                    onBack = { screen = "home" }
-                )
-                "profile" -> ProfileScreen(userName, { userName = it }, onSave = {
-                    prefs.edit().putString("user_name", userName.trim()).apply()
-                    status = "Perfil salvo neste dispositivo."
-                }, onBack = { screen = "home" })
-                "settings" -> Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
-                    Text("Configurações", fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(12.dp))
-                    Text("O Noblim está em desenvolvimento. Integrações de terminal, skills, plugins e dispositivos ainda não estão implementadas.", color = Muted)
-                    TextButton(onClick = { screen = "home" }) { Text("Voltar") }
-                }
-                else -> {
-                    if (messages.isEmpty()) {
-                        Spacer(Modifier.height(32.dp))
-                        Text("Seu espaço.", fontSize = 32.sp, lineHeight = 39.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Suas ferramentas.", fontSize = 32.sp, lineHeight = 39.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(12.dp))
-                        Text("Um ambiente de trabalho inteligente, extensível e sob seu controle.", color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
-                        Spacer(Modifier.height(26.dp))
-                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-                            Column(Modifier.padding(18.dp)) {
-                                Text("NÚCLEO NOBLIM", color = Accent, fontSize = 11.sp, letterSpacing = 1.5.sp)
-                                Spacer(Modifier.height(10.dp))
-                                Text(if (savedKey) "Provedor configurado" else "Configure seu provedor", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                                Spacer(Modifier.height(6.dp))
-                                Text(status, color = Muted, fontSize = 14.sp)
-                                TextButton(onClick = { screen = "providers" }) { Text("Configurar provedor") }
-                            }
-                        }
-                        Spacer(Modifier.height(25.dp))
-                        Text("FERRAMENTAS", color = Muted, fontSize = 11.sp, letterSpacing = 1.5.sp)
-                        Spacer(Modifier.height(12.dp))
-                        Text("Terminal     Skills     Plugins", color = Muted)
-                        Spacer(Modifier.height(12.dp))
-                        Text("Memória     Dispositivos", color = Muted)
-                    } else {
-                        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            items(messages) { line ->
-                                Column(Modifier.fillMaxWidth(), horizontalAlignment = if (line.role == "Você") Alignment.End else Alignment.Start) {
-                                    Text(line.role, color = Accent, fontSize = 11.sp)
-                                    Surface(color = Panel, shape = RoundedCornerShape(14.dp)) {
-                                        Text(line.text, Modifier.padding(13.dp), color = Color.White)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    Spacer(Modifier.weight(1f, fill = false))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = prompt, onValueChange = { prompt = it },
-                            modifier = Modifier.weight(1f),
-                            placeholder = { Text("O que vamos construir?", color = Muted) },
-                            shape = RoundedCornerShape(18.dp), maxLines = 5,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Accent, unfocusedBorderColor = Color.DarkGray,
-                                focusedTextColor = Color.White, unfocusedTextColor = Color.White
-                            )
-                        )
-                        IconButton(enabled = !busy && prompt.isNotBlank(), onClick = {
-                            val question = prompt.trim()
-                            prompt = ""
-                            messages.add(ChatLine("Você", question))
-                            screen = "chat"
-                            val key = runCatching { vault.get(providerId) }.getOrNull()
-                            if (key.isNullOrBlank()) {
-                                messages.add(ChatLine("Noblim", "Nenhuma chave válida está salva. Abra Provedores e modelos no menu para configurar sua API key."))
+                            val result = if (register) {
+                                auth.createUserWithEmailAndPassword(email.trim(), password).await()
                             } else {
-                                busy = true
-                                scope.launch {
-                                    val provider = OpenAiCompatibleProvider(OpenAiProviderConfig(providerId, providerName, baseUrl, model, key))
-                                    val registry = ProviderRegistry().apply { register(provider) }
-                                    val history = messages.dropLast(1).mapNotNull {
-                                        when (it.role) {
-                                            "Você" -> ChatMessage(ChatMessage.Role.USER, it.text)
-                                            "Noblim" -> ChatMessage(ChatMessage.Role.ASSISTANT, it.text)
-                                            else -> null
-                                        }
-                                    }
-                                    val result = AgentEngine(registry, ToolRegistry()).respond(
-                                        AgentRequest(ConversationId("main"), question), providerId, history
-                                    )
-                                    messages.add(ChatLine("Noblim", result.text))
-                                    busy = false
-                                }
+                                auth.signInWithEmailAndPassword(email.trim(), password).await()
                             }
-                        }) {
-                            Icon(Icons.AutoMirrored.Outlined.Send, "Enviar", tint = if (prompt.isNotBlank()) Accent else Muted)
+                            val signedUser = result.user ?: error("O Firebase não retornou a conta.")
+                            if (register && displayName.isNotBlank()) {
+                                signedUser.updateProfile(
+                                    UserProfileChangeRequest.Builder().setDisplayName(displayName.trim()).build()
+                                ).await()
+                            }
+                            saveUserProfile(db, signedUser, "password")
+                        } catch (e: Exception) {
+                            authError = readableAuthError(e)
+                        } finally {
+                            authBusy = false
                         }
                     }
-                    if (busy) { Spacer(Modifier.height(8.dp)); LinearProgressIndicator(Modifier.fillMaxWidth(), color = Accent) }
+                },
+                onGoogleToken = { token ->
+                    scope.launch {
+                        authBusy = true
+                        authError = ""
+                        try {
+                            val credential = GoogleAuthProvider.getCredential(token, null)
+                            val signedUser = auth.signInWithCredential(credential).await().user
+                                ?: error("O Firebase não retornou a conta Google.")
+                            saveUserProfile(db, signedUser, "google")
+                        } catch (e: Exception) {
+                            authError = readableAuthError(e)
+                        } finally {
+                            authBusy = false
+                        }
+                    }
+                },
+                onGoogleError = { authError = it }
+            )
+        } else {
+            MainWorkspace(
+                user = user!!,
+                db = db,
+                auth = auth,
+                darkTheme = darkTheme,
+                onThemeChange = {
+                    darkTheme = it
+                    prefs.edit().putBoolean("dark_theme", it).apply()
                 }
-            }
-        }
-
-        if (drawer) {
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().clickable { drawer = false }.padding(16.dp)) {
-                Text("Fechar menu", color = Muted)
-            }
+            )
         }
     }
 }
 
-@Composable
-private fun DrawerItem(label: String, action: () -> Unit) {
-    Text(label, Modifier.fillMaxWidth().clickable { action() }.padding(vertical = 14.dp, horizontal = 8.dp), color = Color.White)
-}
-
-@Composable
-private fun ProviderScreen(
-    name: String, setName: (String) -> Unit, id: String, setId: (String) -> Unit,
-    url: String, setUrl: (String) -> Unit, model: String, setModel: (String) -> Unit,
-    key: String, setKey: (String) -> Unit, saved: Boolean, status: String,
-    onSave: () -> Unit, onBack: () -> Unit
-) {
-    Column(Modifier.fillMaxWidth().padding(top = 22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, null); Text(" Voltar") }
-        Text("Provedores e modelos", fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
-        Text("Compatível com APIs no formato OpenAI. Cada serviço exige sua própria chave e respeita seus limites.", color = Muted)
-        OutlinedTextField(name, setName, Modifier.fillMaxWidth(), label = { Text("Nome do provedor") }, singleLine = true)
-        OutlinedTextField(id, setId, Modifier.fillMaxWidth(), label = { Text("ID interno (ex.: groq)") }, singleLine = true)
-        OutlinedTextField(url, setUrl, Modifier.fillMaxWidth(), label = { Text("URL base HTTPS") }, singleLine = true)
-        OutlinedTextField(model, setModel, Modifier.fillMaxWidth(), label = { Text("Modelo (ex.: llama-3.3-70b-versatile)") }, singleLine = true)
-        OutlinedTextField(key, setKey, Modifier.fillMaxWidth(), label = { Text(if (saved) "Nova API key (opcional para substituir)" else "API key") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
-        Button(onClick = onSave, modifier = Modifier.fillMaxWidth()) { Text("Salvar provedor") }
-        Text(status, color = Muted)
-        Text("A chave é armazenada cifrada pelo Android Keystore neste aparelho. Ela não é enviada ao repositório.", color = Muted, fontSize = 12.sp)
+private fun readableAuthError(error: Exception): String {
+    val raw = error.localizedMessage ?: error.javaClass.simpleName
+    return when {
+        raw.contains("network", true) -> "Sem conexão estável. Verifique a internet e tente novamente."
+        raw.contains("already in use", true) -> "Este e-mail já possui uma conta. Entre em vez de cadastrar."
+        raw.contains("password", true) && raw.contains("weak", true) -> "A senha precisa ter pelo menos 6 caracteres."
+        raw.contains("no user record", true) || raw.contains("user not found", true) -> "Não existe conta com esse e-mail."
+        raw.contains("credential", true) -> "O Google não conseguiu validar a conta. Confira OAuth e SHA-1 no Firebase."
+        else -> "Não foi possível entrar: $raw"
     }
 }
 
-@Composable
-private fun ProfileScreen(name: String, setName: (String) -> Unit, onSave: () -> Unit, onBack: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        TextButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, null); Text(" Voltar") }
-        Text("Perfil e usuário", fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
-        Text("Nome de exibição local. Cadastro com conta e sincronização entre aparelhos exigem backend e ainda não estão disponíveis.", color = Muted)
-        OutlinedTextField(name, setName, Modifier.fillMaxWidth(), label = { Text("Nome de usuário") }, singleLine = true)
-        Button(onClick = onSave, modifier = Modifier.fillMaxWidth()) { Text("Salvar perfil") }
-    }
-}
-
-
-private suspend fun saveUserProfile(firestore: FirebaseFirestore, user: FirebaseUser, provider: String) {
-    val profile = hashMapOf<String, Any>(
+private suspend fun saveUserProfile(db: FirebaseFirestore, user: FirebaseUser, provider: String) {
+    val data = hashMapOf<String, Any>(
         "uid" to user.uid,
         "email" to (user.email ?: ""),
         "displayName" to (user.displayName ?: ""),
         "provider" to provider,
         "updatedAt" to FieldValue.serverTimestamp()
     )
-    firestore.collection("users").document(user.uid).set(profile, SetOptions.merge()).await()
+    db.collection("users").document(user.uid).set(data, SetOptions.merge()).await()
 }
 
 @Composable
@@ -371,7 +223,8 @@ private fun AuthScreen(
     busy: Boolean,
     error: String,
     onEmailAuth: (String, String, String, Boolean) -> Unit,
-    onGoogleToken: (String) -> Unit
+    onGoogleToken: (String) -> Unit,
+    onGoogleError: (String) -> Unit
 ) {
     val context = LocalContext.current
     var register by rememberSaveable { mutableStateOf(false) }
@@ -385,30 +238,39 @@ private fun AuthScreen(
             .build()
         GoogleSignIn.getClient(context, options)
     }
-    val googleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode != android.app.Activity.RESULT_OK) {
+            onGoogleError("A seleção da conta Google foi cancelada ou não foi concluída.")
+        } else {
             try {
                 val account = GoogleSignIn.getSignedInAccountFromIntent(result.data).getResult(ApiException::class.java)
-                account.idToken?.takeIf { it.isNotBlank() }?.let(onGoogleToken)
-            } catch (_: Exception) {
-                // User can retry if Google account selection fails or is cancelled.
+                val token = account.idToken
+                if (token.isNullOrBlank()) {
+                    onGoogleError("O Google não retornou o token OAuth. Confira o cliente Web no google-services.json.")
+                } else {
+                    onGoogleToken(token)
+                }
+            } catch (e: ApiException) {
+                onGoogleError("Falha no Google Sign-In (código ${e.statusCode}): ${e.localizedMessage ?: "tente novamente"}.")
+            } catch (e: Exception) {
+                onGoogleError("Não foi possível concluir o login Google: ${e.localizedMessage ?: "erro inesperado"}.")
             }
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Black), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 26.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            NoblimMark()
-            Spacer(Modifier.height(16.dp))
+            NoblimLogo(58)
+            Spacer(Modifier.height(14.dp))
             Text("NOBLIM", fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-            Text("by xTra Soluções", color = Muted, fontSize = 12.sp)
+            Text("by xTra Soluções", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             Spacer(Modifier.height(30.dp))
             Text(if (register) "Crie sua conta" else "Entre na sua conta", fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
-            Text("Sua conta sincroniza seu acesso ao Noblim.", color = Muted, fontSize = 14.sp)
+            Text("Seu espaço de trabalho, em todos os seus dispositivos.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
             Spacer(Modifier.height(22.dp))
             if (register) {
                 OutlinedTextField(displayName, { displayName = it }, Modifier.fillMaxWidth(), label = { Text("Nome") }, singleLine = true, enabled = !busy)
@@ -424,9 +286,8 @@ private fun AuthScreen(
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, enabled = !busy
             )
-            if (error.isNotBlank()) {
-                Spacer(Modifier.height(10.dp))
-                Text(error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+            AnimatedVisibility(error.isNotBlank()) {
+                Text(error, Modifier.fillMaxWidth().padding(top = 10.dp), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
             }
             Spacer(Modifier.height(16.dp))
             Button(
@@ -435,21 +296,422 @@ private fun AuthScreen(
                 enabled = !busy && email.contains("@") && password.length >= 6 && (!register || displayName.isNotBlank())
             ) { Text(if (busy) "Aguarde..." else if (register) "Criar conta" else "Entrar") }
             Spacer(Modifier.height(10.dp))
-            OutlinedButton(onClick = { googleLauncher.launch(googleClient.signInIntent) }, modifier = Modifier.fillMaxWidth(), enabled = !busy) {
+            OutlinedButton(onClick = { launcher.launch(googleClient.signInIntent) }, modifier = Modifier.fillMaxWidth(), enabled = !busy) {
                 Text("Continuar com Google")
             }
-            TextButton(onClick = { register = !register }) {
+            TextButton(onClick = { register = !register; }) {
                 Text(if (register) "Já tenho uma conta — entrar" else "Não tenho conta — criar")
             }
-            Text("Seu perfil é associado à sua conta Firebase.", color = Muted, fontSize = 11.sp)
         }
     }
 }
 
 @Composable
-private fun NoblimMark() {
+private fun MainWorkspace(
+    user: FirebaseUser,
+    db: FirebaseFirestore,
+    auth: FirebaseAuth,
+    darkTheme: Boolean,
+    onThemeChange: (Boolean) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val vault = remember { ApiKeyVault(LocalContext.current) }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    var section by rememberSaveable { mutableStateOf("Início") }
+    var prompt by rememberSaveable { mutableStateOf("") }
+    var currentConversation by rememberSaveable { mutableStateOf("") }
+    var providerName by rememberSaveable { mutableStateOf("Groq") }
+    var providerId by rememberSaveable { mutableStateOf("groq") }
+    var baseUrl by rememberSaveable { mutableStateOf("https://api.groq.com/openai/v1") }
+    var model by rememberSaveable { mutableStateOf("llama-3.3-70b-versatile") }
+    var apiKey by rememberSaveable { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("Configure um provedor para conversar.") }
+    val messages = remember { mutableStateListOf<ChatLine>() }
+    var conversations by remember { mutableStateOf<List<ConversationItem>>(emptyList()) }
+    val listState = rememberLazyListState()
+
+    suspend fun refreshConversations() {
+        val result = db.collection("users").document(user.uid).collection("conversations")
+            .orderBy("updatedAt", Query.Direction.DESCENDING).limit(60).get().await()
+        conversations = result.documents.map { ConversationItem(it.id, it.getString("title") ?: "Nova conversa") }
+    }
+
+    LaunchedEffect(user.uid) {
+        runCatching { refreshConversations() }
+    }
+    LaunchedEffect(messages.size, busy) {
+        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+    }
+
+    suspend fun openConversation(id: String) {
+        currentConversation = id
+        section = "Conversa"
+        messages.clear()
+        val result = db.collection("users").document(user.uid).collection("conversations")
+            .document(id).collection("messages").orderBy("createdAt", Query.Direction.ASCENDING).get().await()
+        result.documents.forEach { doc ->
+            val role = doc.getString("role") ?: return@forEach
+            val text = doc.getString("text") ?: return@forEach
+            messages.add(ChatLine(doc.id, role, text))
+        }
+    }
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = true,
+        drawerContent = {
+            ModalDrawerSheet(
+                modifier = Modifier.fillMaxHeight().width(310.dp),
+                drawerContainerColor = MaterialTheme.colorScheme.surface
+            ) {
+                Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+                        NoblimLogo(42)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("NOBLIM", fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                            Text(user.displayName ?: user.email ?: "Conta", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
+                        }
+                    }
+                    Text("ESPAÇO DE TRABALHO", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, letterSpacing = 1.4.sp, modifier = Modifier.padding(start = 12.dp, bottom = 6.dp))
+                    DrawerNav("Artefatos", section, Icons.Outlined.FolderOpen) { section = it; scope.launch { drawerState.close() } }
+                    DrawerNav("Imagens", section, Icons.Outlined.Image) { section = it; scope.launch { drawerState.close() } }
+                    DrawerNav("Bibliotecas", section, Icons.Outlined.Collections) { section = it; scope.launch { drawerState.close() } }
+                    DrawerNav("Personalizar", section, Icons.Outlined.Tune) { section = it; scope.launch { drawerState.close() } }
+                    DrawerNav("Configurações e Contas", section, Icons.Outlined.Settings) { section = it; scope.launch { drawerState.close() } }
+                    HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Conversas", modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                        IconButton(onClick = {
+                            currentConversation = UUID.randomUUID().toString()
+                            messages.clear()
+                            section = "Início"
+                            scope.launch { drawerState.close() }
+                        }) { Icon(Icons.Outlined.Add, "Nova conversa") }
+                    }
+                    LazyColumn(Modifier.weight(1f)) {
+                        if (conversations.isEmpty()) {
+                            item { Text("Suas conversas aparecerão aqui.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(12.dp)) }
+                        }
+                        items(conversations, key = { it.id }) { item ->
+                            NavigationDrawerItem(
+                                label = { Text(item.title, maxLines = 1) },
+                                selected = currentConversation == item.id,
+                                onClick = {
+                                    scope.launch {
+                                        runCatching { openConversation(item.id) }
+                                            .onFailure { status = "Não foi possível abrir a conversa: ${it.localizedMessage}" }
+                                        drawerState.close()
+                                    }
+                                },
+                                modifier = Modifier.padding(vertical = 2.dp),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                        }
+                    }
+                    HorizontalDivider(Modifier.padding(vertical = 10.dp))
+                    Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Sair da conta", Modifier.weight(1f).clickable { auth.signOut() }.padding(12.dp), color = MaterialTheme.colorScheme.error)
+                        Text("xTra Soluções", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+    ) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize().imePadding(),
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            NoblimLogo(32)
+                            Spacer(Modifier.width(9.dp))
+                            Text("NOBLIM", fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, fontSize = 16.sp)
+                        }
+                    },
+                    navigationIcon = { IconButton(onClick = { scope.launch { drawerState.open() } }) { Icon(Icons.Outlined.Menu, "Abrir navegação") } },
+                    actions = {
+                        IconButton(onClick = {
+                            currentConversation = UUID.randomUUID().toString()
+                            messages.clear()
+                            section = "Início"
+                        }) { Icon(Icons.Outlined.Add, "Nova conversa") }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                )
+            },
+            bottomBar = {
+                if (section == "Início" || section == "Conversa") {
+                    Surface(color = MaterialTheme.colorScheme.background, tonalElevation = 2.dp) {
+                        Row(
+                            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.Bottom
+                        ) {
+                            OutlinedTextField(
+                                value = prompt,
+                                onValueChange = { prompt = it },
+                                modifier = Modifier.weight(1f),
+                                placeholder = { Text("Pergunte ao Noblim…") },
+                                shape = RoundedCornerShape(22.dp),
+                                maxLines = 6,
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    focusedBorderColor = Accent,
+                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                                )
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            FilledIconButton(
+                                enabled = prompt.isNotBlank() && !busy,
+                                onClick = {
+                                    val question = prompt.trim()
+                                    prompt = ""
+                                    if (currentConversation.isBlank()) currentConversation = UUID.randomUUID().toString()
+                                    val conversationId = currentConversation
+                                    val userLine = ChatLine(UUID.randomUUID().toString(), "Você", question)
+                                    messages.add(userLine)
+                                    section = "Conversa"
+                                    busy = true
+                                    scope.launch {
+                                        val userRef = db.collection("users").document(user.uid)
+                                        val conversationRef = userRef.collection("conversations").document(conversationId)
+                                        try {
+                                            conversationRef.set(
+                                                mapOf("title" to question.take(64), "updatedAt" to FieldValue.serverTimestamp()),
+                                                SetOptions.merge()
+                                            ).await()
+                                            conversationRef.collection("messages").document(userLine.id).set(
+                                                mapOf("role" to "Você", "text" to question, "createdAt" to FieldValue.serverTimestamp())
+                                            ).await()
+                                            val key = runCatching { vault.get(providerId) }.getOrNull()
+                                            if (key.isNullOrBlank()) {
+                                                val warning = "Configure sua chave de API em Configurações e Contas → Provedores."
+                                                messages.add(ChatLine(UUID.randomUUID().toString(), "Noblim", warning))
+                                            } else {
+                                                val history = messages.dropLast(1).mapNotNull {
+                                                    when (it.role) {
+                                                        "Você" -> ChatMessage(ChatMessage.Role.USER, it.text)
+                                                        "Noblim" -> ChatMessage(ChatMessage.Role.ASSISTANT, it.text)
+                                                        else -> null
+                                                    }
+                                                }
+                                                val provider = OpenAiCompatibleProvider(OpenAiProviderConfig(providerId, providerName, baseUrl, model, key))
+                                                val registry = ProviderRegistry().apply { register(provider) }
+                                                val answer = AgentEngine(registry, ToolRegistry()).respond(
+                                                    AgentRequest(ConversationId(conversationId), question), providerId, history
+                                                ).text
+                                                val assistantLine = ChatLine(UUID.randomUUID().toString(), "Noblim", answer)
+                                                messages.add(assistantLine)
+                                                conversationRef.collection("messages").document(assistantLine.id).set(
+                                                    mapOf("role" to "Noblim", "text" to answer, "createdAt" to FieldValue.serverTimestamp())
+                                                ).await()
+                                                conversationRef.update("updatedAt", FieldValue.serverTimestamp()).await()
+                                            }
+                                            refreshConversations()
+                                        } catch (e: Exception) {
+                                            status = "Falha ao salvar ou responder: ${e.localizedMessage ?: "erro desconhecido"}"
+                                            messages.add(ChatLine(UUID.randomUUID().toString(), "Noblim", status))
+                                        } finally {
+                                            busy = false
+                                        }
+                                    }
+                                }
+                            ) { Icon(Icons.AutoMirrored.Outlined.Send, "Enviar") }
+                        }
+                    }
+                }
+            }
+        ) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                AnimatedContent(targetState = section, label = "workspace-section") { target ->
+                    when (target) {
+                        "Início", "Conversa" -> {
+                            if (messages.isEmpty()) HomeContent(status)
+                            else LazyColumn(
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                                state = listState,
+                                contentPadding = PaddingValues(top = 12.dp, bottom = 18.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                items(messages, key = { it.id }) { line ->
+                                    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (line.role == "Você") Alignment.End else Alignment.Start) {
+                                        Text(line.role, color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                        Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(16.dp)) {
+                                            Text(line.text, Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onSurface)
+                                        }
+                                    }
+                                }
+                                if (busy) item { NoblimThinking() }
+                            }
+                        }
+                        "Personalizar" -> PersonalizeScreen(darkTheme, onThemeChange)
+                        "Configurações e Contas" -> AccountSettings(user, providerName, { providerName = it }, providerId, { providerId = it }, baseUrl, { baseUrl = it }, model, { model = it }, apiKey, { apiKey = it }, onSaveProvider = { name, id, url, modelName, key ->
+                            providerName = name; providerId = id; baseUrl = url; model = modelName
+                            if (key.isNotBlank()) vault.put(id, key)
+                            status = "Configurações do provedor salvas neste aparelho."
+                        }, onSignOut = { auth.signOut() })
+                        "Artefatos" -> EmptyFeatureScreen("Artefatos", "Seus documentos e resultados gerados ficarão organizados aqui.", Icons.Outlined.FolderOpen)
+                        "Imagens" -> EmptyFeatureScreen("Imagens", "A galeria de imagens geradas ficará disponível aqui.", Icons.Outlined.Image)
+                        "Bibliotecas" -> EmptyFeatureScreen("Bibliotecas", "Skills, arquivos de referência e materiais ficarão organizados aqui.", Icons.Outlined.Collections)
+                        else -> HomeContent(status)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeContent(status: String) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 28.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("Seu espaço.", fontSize = 34.sp, fontWeight = FontWeight.SemiBold)
+        Text("Suas ferramentas.", fontSize = 34.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(12.dp))
+        Text("Um ambiente de trabalho inteligente, extensível e sob seu controle.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp)
+        Spacer(Modifier.height(26.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.padding(18.dp)) {
+                Text("NÚCLEO NOBLIM", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, letterSpacing = 1.5.sp)
+                Spacer(Modifier.height(8.dp))
+                Text("Pronto para trabalhar", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerNav(label: String, selected: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: (String) -> Unit) {
+    NavigationDrawerItem(
+        icon = { Icon(icon, null) },
+        label = { Text(label) },
+        selected = selected == label,
+        onClick = { onClick(label) },
+        modifier = Modifier.padding(vertical = 2.dp),
+        shape = RoundedCornerShape(12.dp)
+    )
+}
+
+@Composable
+private fun PersonalizeScreen(dark: Boolean, onThemeChange: (Boolean) -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Personalizar", fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Text("Escolha a aparência do Noblim.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Tema escuro LCD", fontWeight = FontWeight.SemiBold)
+                    Text("Fundo grafite, sem preto AMOLED.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                }
+                Switch(checked = dark, onCheckedChange = onThemeChange)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ThemePreview("Escuro", true, dark) { onThemeChange(true) }
+            ThemePreview("Claro", false, dark) { onThemeChange(false) }
+        }
+    }
+}
+
+@Composable
+private fun ThemePreview(label: String, dark: Boolean, selected: Boolean, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.weight(1f).clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = if (dark) DarkPanel else LightPanel),
+        border = if (selected == dark) androidx.compose.foundation.BorderStroke(2.dp, Accent) else null
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(label, color = if (dark) Color.White else Color(0xFF17191D), fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(18.dp))
+            Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(if (dark) DarkSurface else LightSurface))
+        }
+    }
+}
+
+@Composable
+private fun AccountSettings(
+    user: FirebaseUser,
+    providerName: String, setProviderName: (String) -> Unit,
+    providerId: String, setProviderId: (String) -> Unit,
+    baseUrl: String, setBaseUrl: (String) -> Unit,
+    model: String, setModel: (String) -> Unit,
+    apiKey: String, setApiKey: (String) -> Unit,
+    onSaveProvider: (String, String, String, String, String) -> Unit,
+    onSignOut: () -> Unit
+) {
+    var showProviders by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Configurações e Contas", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Column(Modifier.padding(16.dp)) {
+                Text(user.displayName ?: "Conta Noblim", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                Text(user.email ?: "", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Conta autenticada pelo Firebase", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+                TextButton(onClick = onSignOut) { Text("Sair da conta") }
+            }
+        }
+        OutlinedButton(onClick = { showProviders = !showProviders }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (showProviders) "Ocultar provedores" else "Provedores e modelos")
+        }
+        if (showProviders) {
+            OutlinedTextField(providerName, setProviderName, Modifier.fillMaxWidth(), label = { Text("Nome do provedor") }, singleLine = true)
+            OutlinedTextField(providerId, setProviderId, Modifier.fillMaxWidth(), label = { Text("ID (ex.: groq)") }, singleLine = true)
+            OutlinedTextField(baseUrl, setBaseUrl, Modifier.fillMaxWidth(), label = { Text("URL base HTTPS") }, singleLine = true)
+            OutlinedTextField(model, setModel, Modifier.fillMaxWidth(), label = { Text("Modelo") }, singleLine = true)
+            OutlinedTextField(apiKey, setApiKey, Modifier.fillMaxWidth(), label = { Text("API key") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+            Button(onClick = { onSaveProvider(providerName, providerId, baseUrl, model, apiKey); setApiKey("") }, modifier = Modifier.fillMaxWidth()) { Text("Salvar provedor") }
+        }
+    }
+}
+
+@Composable
+private fun EmptyFeatureScreen(title: String, description: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(46.dp))
+        Spacer(Modifier.height(14.dp))
+        Text(title, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
+        Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun NoblimThinking() {
+    val transition = rememberInfiniteTransition(label = "thinking-dots")
+    val angle by transition.animateFloat(
+        initialValue = 0f, targetValue = 360f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(1100, easing = androidx.compose.animation.core.LinearEasing)
+        ), label = "rotation"
+    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Canvas(Modifier.size(28.dp)) {
+            rotate(angle) {
+                val radius = size.minDimension * 0.34f
+                repeat(8) { index ->
+                    val theta = (index * Math.PI / 4.0)
+                    val alpha = 0.2f + (index / 8f) * 0.8f
+                    drawCircle(Accent.copy(alpha = alpha), radius = size.minDimension * 0.075f,
+                        center = Offset(size.width / 2 + kotlin.math.cos(theta).toFloat() * radius, size.height / 2 + kotlin.math.sin(theta).toFloat() * radius))
+                }
+            }
+        }
+        Text("Noblim está pensando", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun NoblimLogo(size: Int) {
     Box(
-        Modifier.size(40.dp).background(Brush.linearGradient(listOf(Color(0xFF8D7AE8), Color(0xFF58D6B0))), CircleShape),
+        Modifier.size(size.dp).clip(RoundedCornerShape((size / 3).dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF8D7AE8), Accent))),
         contentAlignment = Alignment.Center
-    ) { Text("N", color = Black, fontWeight = FontWeight.Black, fontSize = 22.sp) }
+    ) {
+        Text("N", color = Color(0xFF101114), fontWeight = FontWeight.Black, fontSize = (size * 0.58f).sp)
+    }
 }
