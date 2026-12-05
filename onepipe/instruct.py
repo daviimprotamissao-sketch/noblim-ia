@@ -24,9 +24,10 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def load_examples(path: Path, block_size: int):
+def load_examples(path: Path, block_size: int, return_fingerprints: bool = False):
     tokenizer = ByteTokenizer()
     examples = []
+    fingerprints = set()
     for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
@@ -39,6 +40,7 @@ def load_examples(path: Path, block_size: int):
         prompt_text, response_text = record["prompt"].strip(), record["response"].strip()
         if not prompt_text or not response_text:
             raise ValueError(f"{path}:{line_number}: prompt and response cannot be empty")
+        fingerprints.add(hashlib.sha256((prompt_text + "\\0" + response_text).encode("utf-8")).hexdigest())
         prefix = tokenizer.encode(f"Usuário: {prompt_text}\nNoblim: ")
         response = tokenizer.encode(response_text + "\n")
         response = response[:block_size]
@@ -60,7 +62,7 @@ def load_examples(path: Path, block_size: int):
         examples.append((inputs, labels))
     if not examples:
         raise ValueError(f"{path}: no usable instruction examples")
-    return examples
+    return (examples, fingerprints) if return_fingerprints else examples
 
 
 def batch(examples, batch_size, device):
@@ -74,11 +76,19 @@ def batch(examples, batch_size, device):
 def evaluate(model, examples, batch_size, batches, device):
     model.eval()
     losses = []
-    for _ in range(batches):
-        x, y = batch(examples, batch_size, device)
+    weighted_loss = 0.0
+    target_count = 0
+    for offset in range(0, len(examples), batch_size):
+        selected = examples[offset:offset + batch_size]
+        x = torch.tensor([item[0] for item in selected], dtype=torch.long, device=device)
+        y = torch.tensor([item[1] for item in selected], dtype=torch.long, device=device)
         _, loss = model(x, y)
-        losses.append(float(loss))
-    return sum(losses) / len(losses)
+        count = int((y != -100).sum())
+        weighted_loss += float(loss) * count
+        target_count += count
+    if target_count == 0:
+        raise ValueError("validation dataset has no response targets")
+    return weighted_loss / target_count
 
 
 def main():
@@ -108,8 +118,10 @@ def main():
     if checkpoint.get("format") != "onepipe-checkpoint-v1" or checkpoint.get("tokenizer") != "utf8-byte-v1":
         parser.error("base checkpoint format/tokenizer is not supported")
     config = ModelConfig(**checkpoint["config"])
-    train_examples = load_examples(train_path, config.block_size)
-    validation_examples = load_examples(validation_path, config.block_size)
+    train_examples, train_fingerprints = load_examples(train_path, config.block_size, return_fingerprints=True)
+    validation_examples, validation_fingerprints = load_examples(validation_path, config.block_size, return_fingerprints=True)
+    if train_fingerprints & validation_fingerprints:
+        parser.error("training and validation instruction records must be disjoint")
     model = OnepipeLM(config).to(device)
     model.load_state_dict(checkpoint["state_dict"], strict=True)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate, weight_decay=0.01)
