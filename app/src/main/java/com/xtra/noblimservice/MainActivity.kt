@@ -85,6 +85,12 @@ private val LightSurface = Color(0xFFE9ECF1)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val previousCrash = CrashReporter.read(this)
+        if (previousCrash != null) {
+            setContent { CrashReportScreen(previousCrash) }
+            return
+        }
+        CrashReporter.install(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         setContent { NoblimApp() }
