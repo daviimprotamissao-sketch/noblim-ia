@@ -3,56 +3,55 @@ package com.xtra.noblimservice
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Menu
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import com.xtra.noblimservice.engine.*
+import com.xtra.noblimservice.security.ApiKeyVault
+import org.json.JSONObject
 
-private val NoblimBackground = Color(0xFF17151D)
-private val NoblimPanel = Color(0xFF211E29)
-private val NoblimAccent = Color(0xFF8E7BEA)
-private val NoblimMint = Color(0xFF45D99A)
+private val Black = Color(0xFF000000)
+private val Panel = Color(0xFF111111)
+private val Muted = Color(0xFF9A9A9A)
+private val Accent = Color(0xFF58D6B0)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { NoblimTheme { NoblimHome() } }
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+        setContent { NoblimTheme { NoblimApp() } }
     }
 }
 
@@ -60,145 +59,234 @@ class MainActivity : ComponentActivity() {
 private fun NoblimTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = darkColorScheme(
-            primary = NoblimAccent,
-            secondary = NoblimMint,
-            background = NoblimBackground,
-            surface = NoblimPanel,
-            onBackground = Color(0xFFF5F2FA),
-            onSurface = Color(0xFFF5F2FA)
+            primary = Accent, secondary = Accent, background = Black, surface = Panel,
+            onBackground = Color.White, onSurface = Color.White
         ),
         content = content
     )
 }
 
+private data class ChatLine(val role: String, val text: String)
+
 @Composable
-private fun NoblimHome() {
+private fun NoblimApp() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("noblim_settings", 0) }
+    val vault = remember { ApiKeyVault(context) }
+    val scope = rememberCoroutineScope()
+    var screen by rememberSaveable { mutableStateOf("home") }
+    var drawer by rememberSaveable { mutableStateOf(false) }
     var prompt by rememberSaveable { mutableStateOf("") }
+    var userName by rememberSaveable { mutableStateOf(prefs.getString("user_name", "") ?: "") }
+    var providerName by rememberSaveable { mutableStateOf(prefs.getString("provider_name", "Groq") ?: "Groq") }
+    var providerId by rememberSaveable { mutableStateOf(prefs.getString("provider_id", "groq") ?: "groq") }
+    var baseUrl by rememberSaveable { mutableStateOf(prefs.getString("base_url", "https://api.groq.com/openai/v1") ?: "") }
+    var model by rememberSaveable { mutableStateOf(prefs.getString("model", "llama-3.3-70b-versatile") ?: "") }
+    var apiKey by rememberSaveable { mutableStateOf("") }
+    var savedKey by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("Configure um provedor para começar.") }
+    val messages = remember { mutableStateListOf<ChatLine>() }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = NoblimBackground) {
+    Box(Modifier.fillMaxSize().background(Black)) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+            Modifier.fillMaxSize().padding(
+                start = 20.dp, end = 20.dp,
+                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 10.dp,
+                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 12.dp
+            )
         ) {
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = {}) {
-                        Icon(Icons.Outlined.Menu, contentDescription = "Menu")
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    NoblimMark()
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text("NOBLIM", fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                        Text("by xTra Soluções", color = Color(0xFFAAA4B7), fontSize = 11.sp)
-                    }
-                    Spacer(Modifier.weight(1f))
-                    IconButton(onClick = {}) {
-                        Icon(Icons.Outlined.Add, contentDescription = "Nova conversa")
-                    }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { drawer = !drawer }) {
+                    Icon(Icons.Outlined.Menu, "Abrir menu", tint = Color.White)
                 }
-
-                Spacer(Modifier.height(34.dp))
-                Text(
-                    "Seu espaço.\\nSuas ferramentas.",
-                    fontSize = 31.sp,
-                    lineHeight = 37.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "Um ambiente de trabalho inteligente, extensível e sob seu controle.",
-                    color = Color(0xFFAAA4B7),
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp
-                )
-
-                Spacer(Modifier.height(26.dp))
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = NoblimPanel),
-                    shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(Modifier.padding(17.dp)) {
-                        Text("NÚCLEO NOBLIM", color = NoblimMint, fontSize = 10.sp, letterSpacing = 1.6.sp)
-                        Spacer(Modifier.height(9.dp))
-                        Text("Motor inicializado", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            "O ambiente está pronto. Configure um provedor de modelos para habilitar respostas inteligentes.",
-                            color = Color(0xFFAAA4B7),
-                            fontSize = 13.sp,
-                            lineHeight = 19.sp
-                        )
-                    }
+                Spacer(Modifier.width(8.dp))
+                NoblimMark()
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text("NOBLIM", fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Text("by xTra Soluções", color = Muted, fontSize = 11.sp)
                 }
-
-                Spacer(Modifier.height(22.dp))
-                Text("FERRAMENTAS", color = Color(0xFFAAA4B7), fontSize = 10.sp, letterSpacing = 1.6.sp)
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    FeaturePill("Terminal")
-                    FeaturePill("Skills")
-                    FeaturePill("Plugins")
-                }
-                Spacer(Modifier.height(9.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    FeaturePill("Memória")
-                    FeaturePill("Dispositivos")
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { messages.clear(); screen = "home" }) {
+                    Icon(Icons.Outlined.Add, "Nova conversa", tint = Color.White)
                 }
             }
 
-            Column {
-                OutlinedTextField(
-                    value = prompt,
-                    onValueChange = { prompt = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("O que vamos construir?") },
-                    leadingIcon = {
-                        Icon(Icons.Outlined.AttachFile, contentDescription = "Anexar")
+            if (drawer) {
+                Card(Modifier.fillMaxWidth().padding(top = 12.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
+                    Column(Modifier.padding(12.dp)) {
+                        DrawerItem("Início") { screen = "home"; drawer = false }
+                        DrawerItem("Conversas") { screen = "chat"; drawer = false }
+                        DrawerItem("Perfil e usuário") { screen = "profile"; drawer = false }
+                        DrawerItem("Provedores e modelos") { screen = "providers"; drawer = false }
+                        DrawerItem("Configurações") { screen = "settings"; drawer = false }
+                    }
+                }
+            } else when (screen) {
+                "providers" -> ProviderScreen(
+                    providerName, { providerName = it }, providerId, { providerId = it },
+                    baseUrl, { baseUrl = it }, model, { model = it }, apiKey, { apiKey = it },
+                    savedKey, status,
+                    onSave = {
+                        try {
+                            require(providerId.matches(Regex("[a-z0-9][a-z0-9._-]{1,63}"))) { "ID inválido: use letras minúsculas, números, ponto ou hífen." }
+                            require(baseUrl.startsWith("https://")) { "O endereço precisa começar com https://" }
+                            require(model.isNotBlank()) { "Informe o identificador do modelo." }
+                            if (apiKey.isNotBlank()) vault.put(providerId, apiKey)
+                            savedKey = vault.get(providerId) != null
+                            prefs.edit().putString("provider_name", providerName).putString("provider_id", providerId)
+                                .putString("base_url", baseUrl).putString("model", model).apply()
+                            apiKey = ""
+                            status = if (savedKey) "Provedor salvo com chave protegida neste dispositivo." else "Dados salvos. Informe uma chave para enviar mensagens."
+                        } catch (e: Exception) { status = e.message ?: "Não foi possível salvar." }
                     },
-                    trailingIcon = {
-                        IconButton(onClick = { /* Chat submission is wired in the next milestone. */ }) {
-                            Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "Enviar")
+                    onBack = { screen = "home" }
+                )
+                "profile" -> ProfileScreen(userName, { userName = it }, onSave = {
+                    prefs.edit().putString("user_name", userName.trim()).apply()
+                    status = "Perfil salvo neste dispositivo."
+                }, onBack = { screen = "home" })
+                "settings" -> Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+                    Text("Configurações", fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(12.dp))
+                    Text("O Noblim está em desenvolvimento. Integrações de terminal, skills, plugins e dispositivos ainda não estão implementadas.", color = Muted)
+                    TextButton(onClick = { screen = "home" }) { Text("Voltar") }
+                }
+                else -> {
+                    if (messages.isEmpty()) {
+                        Spacer(Modifier.height(32.dp))
+                        Text("Seu espaço.", fontSize = 32.sp, lineHeight = 39.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Suas ferramentas.", fontSize = 32.sp, lineHeight = 39.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(12.dp))
+                        Text("Um ambiente de trabalho inteligente, extensível e sob seu controle.", color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
+                        Spacer(Modifier.height(26.dp))
+                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                            Column(Modifier.padding(18.dp)) {
+                                Text("NÚCLEO NOBLIM", color = Accent, fontSize = 11.sp, letterSpacing = 1.5.sp)
+                                Spacer(Modifier.height(10.dp))
+                                Text(if (savedKey) "Provedor configurado" else "Configure seu provedor", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                                Spacer(Modifier.height(6.dp))
+                                Text(status, color = Muted, fontSize = 14.sp)
+                                TextButton(onClick = { screen = "providers" }) { Text("Configurar provedor") }
+                            }
                         }
-                    },
-                    shape = RoundedCornerShape(20.dp),
-                    maxLines = 5
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "NOBLIM CORE  •  PROVEDORES OPCIONAIS",
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    color = Color(0xFF777181),
-                    fontSize = 9.sp,
-                    letterSpacing = 1.sp
-                )
+                        Spacer(Modifier.height(25.dp))
+                        Text("FERRAMENTAS", color = Muted, fontSize = 11.sp, letterSpacing = 1.5.sp)
+                        Spacer(Modifier.height(12.dp))
+                        Text("Terminal     Skills     Plugins", color = Muted)
+                        Spacer(Modifier.height(12.dp))
+                        Text("Memória     Dispositivos", color = Muted)
+                    } else {
+                        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            items(messages) { line ->
+                                Column(Modifier.fillMaxWidth(), horizontalAlignment = if (line.role == "Você") Alignment.End else Alignment.Start) {
+                                    Text(line.role, color = Accent, fontSize = 11.sp)
+                                    Surface(color = Panel, shape = RoundedCornerShape(14.dp)) {
+                                        Text(line.text, Modifier.padding(13.dp), color = Color.White)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.weight(1f, fill = false))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = prompt, onValueChange = { prompt = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text("O que vamos construir?", color = Muted) },
+                            shape = RoundedCornerShape(18.dp), maxLines = 5,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Accent, unfocusedBorderColor = Color.DarkGray,
+                                focusedTextColor = Color.White, unfocusedTextColor = Color.White
+                            )
+                        )
+                        IconButton(enabled = !busy && prompt.isNotBlank(), onClick = {
+                            val question = prompt.trim()
+                            prompt = ""
+                            messages.add(ChatLine("Você", question))
+                            screen = "chat"
+                            val key = runCatching { vault.get(providerId) }.getOrNull()
+                            if (key.isNullOrBlank()) {
+                                messages.add(ChatLine("Noblim", "Nenhuma chave válida está salva. Abra Provedores e modelos no menu para configurar sua API key."))
+                            } else {
+                                busy = true
+                                scope.launch {
+                                    val provider = OpenAiCompatibleProvider(OpenAiProviderConfig(providerId, providerName, baseUrl, model, key))
+                                    val registry = ProviderRegistry().apply { register(provider) }
+                                    val history = messages.dropLast(1).mapNotNull {
+                                        when (it.role) {
+                                            "Você" -> ChatMessage(ChatMessage.Role.USER, it.text)
+                                            "Noblim" -> ChatMessage(ChatMessage.Role.ASSISTANT, it.text)
+                                            else -> null
+                                        }
+                                    }
+                                    val result = AgentEngine(registry, ToolRegistry()).respond(
+                                        AgentRequest(ConversationId("main"), question), providerId, history
+                                    )
+                                    messages.add(ChatLine("Noblim", result.text))
+                                    busy = false
+                                }
+                            }
+                        }) {
+                            Icon(Icons.AutoMirrored.Outlined.Send, "Enviar", tint = if (prompt.isNotBlank()) Accent else Muted)
+                        }
+                    }
+                    if (busy) { Spacer(Modifier.height(8.dp)); LinearProgressIndicator(Modifier.fillMaxWidth(), color = Accent) }
+                }
+            }
+        }
+
+        if (drawer) {
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().clickable { drawer = false }.padding(16.dp)) {
+                Text("Fechar menu", color = Muted)
             }
         }
     }
 }
 
 @Composable
-private fun NoblimMark() {
-    Box(
-        modifier = Modifier
-            .size(38.dp)
-            .background(
-                Brush.linearGradient(listOf(NoblimAccent, Color(0xFF69CDBB), NoblimMint)),
-                CircleShape
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("N", color = Color(0xFF17151D), fontWeight = FontWeight.Black, fontSize = 21.sp)
+private fun DrawerItem(label: String, action: () -> Unit) {
+    Text(label, Modifier.fillMaxWidth().clickable { action() }.padding(vertical = 14.dp, horizontal = 8.dp), color = Color.White)
+}
+
+@Composable
+private fun ProviderScreen(
+    name: String, setName: (String) -> Unit, id: String, setId: (String) -> Unit,
+    url: String, setUrl: (String) -> Unit, model: String, setModel: (String) -> Unit,
+    key: String, setKey: (String) -> Unit, saved: Boolean, status: String,
+    onSave: () -> Unit, onBack: () -> Unit
+) {
+    Column(Modifier.fillMaxWidth().padding(top = 22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, null); Text(" Voltar") }
+        Text("Provedores e modelos", fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
+        Text("Compatível com APIs no formato OpenAI. Cada serviço exige sua própria chave e respeita seus limites.", color = Muted)
+        OutlinedTextField(name, setName, Modifier.fillMaxWidth(), label = { Text("Nome do provedor") }, singleLine = true)
+        OutlinedTextField(id, setId, Modifier.fillMaxWidth(), label = { Text("ID interno (ex.: groq)") }, singleLine = true)
+        OutlinedTextField(url, setUrl, Modifier.fillMaxWidth(), label = { Text("URL base HTTPS") }, singleLine = true)
+        OutlinedTextField(model, setModel, Modifier.fillMaxWidth(), label = { Text("Modelo (ex.: llama-3.3-70b-versatile)") }, singleLine = true)
+        OutlinedTextField(key, setKey, Modifier.fillMaxWidth(), label = { Text(if (saved) "Nova API key (opcional para substituir)" else "API key") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+        Button(onClick = onSave, modifier = Modifier.fillMaxWidth()) { Text("Salvar provedor") }
+        Text(status, color = Muted)
+        Text("A chave é armazenada cifrada pelo Android Keystore neste aparelho. Ela não é enviada ao repositório.", color = Muted, fontSize = 12.sp)
     }
 }
 
 @Composable
-private fun FeaturePill(label: String) {
-    Surface(color = NoblimPanel, shape = RoundedCornerShape(50)) {
-        Text(label, modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp), fontSize = 12.sp)
+private fun ProfileScreen(name: String, setName: (String) -> Unit, onSave: () -> Unit, onBack: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        TextButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, null); Text(" Voltar") }
+        Text("Perfil e usuário", fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
+        Text("Nome de exibição local. Cadastro com conta e sincronização entre aparelhos exigem backend e ainda não estão disponíveis.", color = Muted)
+        OutlinedTextField(name, setName, Modifier.fillMaxWidth(), label = { Text("Nome de usuário") }, singleLine = true)
+        Button(onClick = onSave, modifier = Modifier.fillMaxWidth()) { Text("Salvar perfil") }
     }
+}
+
+@Composable
+private fun NoblimMark() {
+    Box(
+        Modifier.size(40.dp).background(Brush.linearGradient(listOf(Color(0xFF8D7AE8), Color(0xFF58D6B0))), CircleShape),
+        contentAlignment = Alignment.Center
+    ) { Text("N", color = Black, fontWeight = FontWeight.Black, fontSize = 22.sp) }
 }
