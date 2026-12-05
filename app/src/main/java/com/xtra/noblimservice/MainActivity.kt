@@ -1,6 +1,8 @@
 package com.xtra.noblimservice
 
 import android.os.Bundle
+import android.content.Context
+import android.net.Uri
 import android.view.WindowManager
 import android.app.Activity
 import androidx.activity.ComponentActivity
@@ -76,6 +78,8 @@ import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.util.UUID
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import com.xtra.noblimservice.network.OnepipeApiClient
 
 private val Accent = Color(0xFF58D6B0)
@@ -85,6 +89,48 @@ private val DarkSurface = Color(0xFF20232A)
 private val LightBackground = Color(0xFFF5F6F8)
 private val LightPanel = Color(0xFFFFFFFF)
 private val LightSurface = Color(0xFFE9ECF1)
+
+
+private const val MAX_MEDIA_UPLOAD_BYTES = 20 * 1024 * 1024
+
+private fun readMediaBytes(context: Context, uri: Uri): ByteArray {
+    val input = context.contentResolver.openInputStream(uri)
+        ?: throw IOException("Não foi possível abrir o arquivo selecionado.")
+    input.use { stream ->
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val count = stream.read(buffer)
+            if (count < 0) break
+            total += count
+            if (total > MAX_MEDIA_UPLOAD_BYTES) {
+                throw IOException("O arquivo ultrapassa o limite de 20 MiB.")
+            }
+            output.write(buffer, 0, count)
+        }
+        if (total == 0) throw IOException("O arquivo selecionado está vazio.")
+        return output.toByteArray()
+    }
+}
+
+private fun mediaUploadName(kind: String, mimeType: String): String {
+    val extension = when (mimeType.lowercase()) {
+        "audio/wav", "audio/x-wav" -> "wav"
+        "audio/mpeg" -> "mp3"
+        "audio/mp4", "audio/x-m4a" -> "m4a"
+        "audio/ogg" -> "ogg"
+        "audio/flac" -> "flac"
+        "audio/aac" -> "aac"
+        "video/mp4" -> "mp4"
+        "video/quicktime" -> "mov"
+        "video/x-matroska" -> "mkv"
+        "video/webm" -> "webm"
+        "video/x-msvideo" -> "avi"
+        else -> "media"
+    }
+    return "$kind-upload.$extension"
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -381,6 +427,51 @@ private fun MainWorkspace(
     var conversations by remember { mutableStateOf<List<ConversationItem>>(emptyList()) }
     val listState = rememberLazyListState()
 
+
+    suspend fun processPickedMedia(uri: Uri, kind: String) {
+        busy = true
+        status = if (kind == "audio") "Preparando áudio…" else "Extraindo quadros do vídeo…"
+        try {
+            val bytes = readMediaBytes(context, uri)
+            val mimeType = context.contentResolver.getType(uri) ?: "application/octet-stream"
+            val fileName = mediaUploadName(kind, mimeType)
+            val idToken = user.getIdToken(false).await().token
+                ?: error("O Firebase não retornou um token de acesso.")
+            val api = OnepipeApiClient()
+            val result = if (kind == "audio") {
+                api.prepareAudio(BuildConfig.NOBLIM_API_BASE_URL, idToken, fileName, mimeType, bytes)
+            } else {
+                api.extractVideoKeyframes(BuildConfig.NOBLIM_API_BASE_URL, idToken, fileName, mimeType, bytes)
+            }
+            val summary = if (kind == "audio") {
+                val duration = result.optDouble("duration_seconds", 0.0)
+                "Áudio preparado: ${"%.1f".format(duration)} s, convertido para WAV mono 16 kHz. A transcrição ainda não está disponível no Onepipe."
+            } else {
+                val frames = result.optInt("frame_count", 0)
+                val duration = result.optDouble("duration_seconds", 0.0)
+                "Vídeo processado: ${"%.1f".format(duration)} s, ${frames} quadro(s) extraído(s). A compreensão das cenas ainda não está disponível no Onepipe."
+            }
+            if (currentConversation.isBlank()) currentConversation = UUID.randomUUID().toString()
+            messages.add(ChatLine(UUID.randomUUID().toString(), "Noblim", summary))
+            section = "Conversa"
+            status = summary
+        } catch (error: Exception) {
+            val message = error.localizedMessage ?: "erro desconhecido"
+            status = "Falha ao processar mídia: $message"
+            messages.add(ChatLine(UUID.randomUUID().toString(), "Noblim", status))
+            section = "Conversa"
+        } finally {
+            busy = false
+        }
+    }
+
+    val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) scope.launch { processPickedMedia(uri, "audio") }
+    }
+    val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) scope.launch { processPickedMedia(uri, "video") }
+    }
+
     suspend fun refreshConversations() {
         val result = db.collection("users").document(user.uid).collection("conversations")
             .orderBy("updatedAt", Query.Direction.DESCENDING).limit(60).get().await()
@@ -505,6 +596,12 @@ private fun MainWorkspace(
                             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.Bottom
                         ) {
+                            IconButton(enabled = !busy, onClick = { audioPicker.launch("audio/*") }) {
+                                Icon(Icons.Outlined.FolderOpen, contentDescription = "Enviar áudio")
+                            }
+                            IconButton(enabled = !busy, onClick = { videoPicker.launch("video/*") }) {
+                                Icon(Icons.Outlined.Collections, contentDescription = "Enviar vídeo")
+                            }
                             OutlinedTextField(
                                 value = prompt,
                                 onValueChange = { prompt = it },

@@ -1,13 +1,15 @@
-"""Minimal authenticated inference worker for an actual Onepipe checkpoint."""
+"""Authenticated Onepipe inference and bounded media-preprocessing worker."""
+import hmac
 import os
 from contextlib import asynccontextmanager
 
 import torch
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from onepipe.model import ModelConfig, OnepipeLM
 from onepipe.tokenizer import ByteTokenizer
+from worker.media_tools import MAX_UPLOAD_BYTES, MediaToolError, extract_video_keyframes, prepare_audio
 
 MODEL = None
 TOKENIZER = ByteTokenizer()
@@ -34,7 +36,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Onepipe Inference Worker", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Onepipe Inference Worker", version="0.2.0", lifespan=lifespan)
 
 
 class GenerateRequest(BaseModel):
@@ -42,26 +44,39 @@ class GenerateRequest(BaseModel):
     max_new_tokens: int = Field(default=128, ge=1, le=256)
 
 
+def require_worker_token(authorization: str | None) -> None:
+    expected = os.getenv("NOBLIM_WORKER_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(status_code=503, detail="Worker token is not configured")
+    supplied = authorization[7:].strip() if authorization and authorization.startswith("Bearer ") else ""
+    if not supplied or not hmac.compare_digest(supplied, expected):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+
+def safe_suffix(filename: str | None, allowed: set[str]) -> str:
+    suffix = os.path.splitext(filename or "")[1].lower()
+    return suffix if suffix in allowed else ".media"
+
+
+async def read_bounded_upload(upload: UploadFile) -> bytes:
+    data = await upload.read(MAX_UPLOAD_BYTES + 1)
+    await upload.close()
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Upload exceeds 20 MiB")
+    return data
+
+
 @app.get("/health")
 def health():
     loaded = MODEL is not None
-    return {
-        "status": "ready" if loaded else "not_ready",
-        "model_loaded": loaded,
-        "device": DEVICE,
-    }
+    return {"status": "ready" if loaded else "not_ready", "model_loaded": loaded, "device": DEVICE}
 
 
 @app.post("/v1/generate")
 def generate(request: GenerateRequest, authorization: str | None = Header(default=None)):
-    expected = os.getenv("NOBLIM_WORKER_TOKEN", "").strip()
-    if not expected:
-        raise HTTPException(status_code=503, detail="Worker token is not configured")
-    if authorization != f"Bearer {expected}":
-        raise HTTPException(status_code=401, detail="Unauthorized")
+    require_worker_token(authorization)
     if MODEL is None:
         raise HTTPException(status_code=503, detail="No trained Onepipe checkpoint is loaded")
-
     encoded = TOKENIZER.encode(request.prompt)
     prompt_tokens = encoded[-MODEL.config.block_size:]
     if not prompt_tokens:
@@ -71,3 +86,23 @@ def generate(request: GenerateRequest, authorization: str | None = Header(defaul
         output = MODEL.generate(input_ids, max_new_tokens=request.max_new_tokens, temperature=0.8)
     generated = output[0, len(prompt_tokens):].tolist()
     return {"text": TOKENIZER.decode(generated), "model": "onepipe", "device": DEVICE}
+
+
+@app.post("/v1/media/audio/prepare")
+async def audio_prepare(file: UploadFile = File(...), authorization: str | None = Header(default=None)):
+    require_worker_token(authorization)
+    data = await read_bounded_upload(file)
+    try:
+        return prepare_audio(data, safe_suffix(file.filename, {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac"}))
+    except MediaToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/v1/media/video/keyframes")
+async def video_keyframes(file: UploadFile = File(...), authorization: str | None = Header(default=None)):
+    require_worker_token(authorization)
+    data = await read_bounded_upload(file)
+    try:
+        return extract_video_keyframes(data, safe_suffix(file.filename, {".mp4", ".mov", ".mkv", ".webm", ".avi"}))
+    except MediaToolError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
