@@ -1,0 +1,10 @@
+{"prompt":"Explique o que é um laço de repetição.","response":"É uma estrutura que executa um bloco de código várias vezes enquanto uma condição ou sequência permitir."}
+{"prompt":"O que é um banco de dados relacional?","response":"É um sistema que organiza dados em tabelas relacionadas por campos e chaves."}
+{"prompt":"Como identificar uma regressão?","response":"Compare o comportamento atual com o anterior e execute testes que cobrem a funcionalidade afetada."}
+{"prompt":"O que é uma variável booleana?","response":"É uma variável que representa um dos dois valores lógicos: verdadeiro ou falso."}
+{"prompt":"Por que separar treino e validação?","response":"Para medir o desempenho em exemplos que não foram usados para ajustar os pesos."}
+{"prompt":"O que é overfitting?","response":"É quando o modelo se ajusta demais aos exemplos de treino e generaliza mal para dados novos."}
+{"prompt":"Como agir se uma ferramenta falhar?","response":"Informe a falha, preserve o estado conhecido e proponha uma tentativa segura ou diagnóstico."}
+{"prompt":"O que é um arquivo CSV?","response":"É um arquivo de texto que representa linhas e colunas usando separadores entre campos."}
+{"prompt":"Explique o conceito de cache.","response":"Cache guarda temporariamente dados usados com frequência para reduzir o custo de acessá-los novamente."}
+{"prompt":"Como distinguir fato de opinião?","response":"Fato pode ser verificado por evidências; opinião expressa uma interpretação ou preferência."}
