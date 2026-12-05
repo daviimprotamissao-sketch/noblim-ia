@@ -676,6 +676,8 @@ private fun ThemePreview(label: String, dark: Boolean, selected: Boolean, modifi
 @Composable
 private fun AccountSettings(
     user: FirebaseUser,
+    nickname: String,
+    onSaveProfile: (String, String) -> Unit,
     providerName: String, setProviderName: (String) -> Unit,
     providerId: String, setProviderId: (String) -> Unit,
     baseUrl: String, setBaseUrl: (String) -> Unit,
@@ -685,11 +687,16 @@ private fun AccountSettings(
     onSignOut: () -> Unit
 ) {
     var showProviders by rememberSaveable { mutableStateOf(false) }
+    var displayName by rememberSaveable(user.uid) { mutableStateOf(user.displayName ?: "") }
+    var nicknameInput by rememberSaveable(user.uid) { mutableStateOf(nickname) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Configurações e Contas", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(16.dp)) {
-                Text(user.displayName ?: "Conta Noblim", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                Text("Seu perfil", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                OutlinedTextField(displayName, { displayName = it }, Modifier.fillMaxWidth(), label = { Text("Nome") }, singleLine = true)
+                OutlinedTextField(nicknameInput, { nicknameInput = it }, Modifier.fillMaxWidth(), label = { Text("Apelido nas conversas") }, singleLine = true)
+                Button(onClick = { onSaveProfile(displayName.trim(), nicknameInput.trim().ifBlank { displayName.trim() }) }, enabled = displayName.isNotBlank()) { Text("Salvar perfil") }
                 Text(user.email ?: "", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Conta autenticada pelo Firebase", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
                 TextButton(onClick = onSignOut) { Text("Sair da conta") }
