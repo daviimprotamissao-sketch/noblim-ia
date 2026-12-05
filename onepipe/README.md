@@ -66,6 +66,20 @@ python -m onepipe.train --data ./prepared-corpus/train.txt \
   --output ./artifacts/onepipe.pt
 ```
 
+## Instruction tuning (after pretraining)
+
+Create JSONL files with one `prompt` and `response` string per line. Keep training and validation examples separate, and verify data rights and privacy before use. The trainer masks prompt tokens from the loss and optimizes response tokens only.
+
+Example record:
+
+    {"prompt":"Explique o que é uma variável em programação.","response":"Uma variável é um nome associado a um valor que pode ser usado e atualizado durante a execução."}
+
+Run:
+
+    python -m onepipe.instruct --base-checkpoint ./artifacts/onepipe.pt --data ./authorized-instructions/train.jsonl --validation-data ./authorized-instructions/validation.jsonl --steps 500 --batch-size 8 --output ./artifacts/onepipe-instruct.pt
+
+This script is a training mechanism, not a trained instruction-following capability. It needs a substantial, diverse, reviewed dataset and independent evaluations.
+
 ## Evaluate held-out data
 
 ```bash
