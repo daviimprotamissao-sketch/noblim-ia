@@ -5,7 +5,7 @@ import java.util.concurrent.CancellationException
 
 fun interface Planner { fun createPlan(task: CognitiveTask, availableTools: List<ToolDescriptor>): Plan }
 interface ToolRegistry { fun all(): List<ToolDescriptor>; fun find(name: String): ToolDescriptor? }
-interface ToolExecutor { fun execute(call: ToolCall): ToolExecution }
+fun interface ToolExecutor { fun execute(call: ToolCall): ToolExecution }
 data class ToolExecution(val success: Boolean, val output: String)
 fun interface PermissionPolicy { fun isAllowed(task: CognitiveTask, tool: ToolDescriptor): Boolean }
 object DenyAllPermissionPolicy : PermissionPolicy { override fun isAllowed(task: CognitiveTask, tool: ToolDescriptor) = false }
