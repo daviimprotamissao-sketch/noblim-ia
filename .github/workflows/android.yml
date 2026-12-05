@@ -48,6 +48,16 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
 
+      - name: Show debug signing fingerprints
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          echo "Debug APK: $APK"
+          echo "Certificate fingerprints (SHA-1 and SHA-256):"
+          keytool -printcert -jarfile "$APK" | grep -E 'SHA1:|SHA256:'
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
