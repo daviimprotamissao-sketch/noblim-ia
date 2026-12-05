@@ -913,33 +913,10 @@ private fun inlineMarkdown(source: String): androidx.compose.ui.text.AnnotatedSt
 
 @Composable
 private fun NoblimLogo(size: Int) {
-    val context = LocalContext.current
-    val logoBitmap = remember(context) {
-        runCatching {
-            android.graphics.BitmapFactory.decodeResource(
-                context.resources,
-                R.drawable.noblim_brand
-            )?.asImageBitmap()
-        }.getOrNull()
-    }
-    if (logoBitmap != null) {
-        ComposeImage(
-            bitmap = logoBitmap,
-            contentDescription = "Logotipo oficial do Noblim",
-            modifier = Modifier.height(size.dp).width((size * 1.48f).dp),
-            contentScale = ContentScale.Fit
-        )
-    } else {
-        Box(
-            modifier = Modifier.height(size.dp).width((size * 1.48f).dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                "Noblim",
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = (size * 0.42f).sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
+    ComposeImage(
+        painter = painterResource(R.drawable.noblim_brand_vector),
+        contentDescription = "Logotipo oficial do Noblim",
+        modifier = Modifier.height(size.dp).width((size * 1.615f).dp),
+        contentScale = ContentScale.Fit
+    )
 }
