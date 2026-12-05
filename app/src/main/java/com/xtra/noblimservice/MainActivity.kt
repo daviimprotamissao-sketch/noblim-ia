@@ -279,21 +279,33 @@ private fun AuthScreen(
         GoogleSignIn.getClient(context, options)
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode != android.app.Activity.RESULT_OK) {
-            onGoogleError("A seleção da conta Google foi cancelada ou não foi concluída.")
+        // Google Sign-In can return RESULT_CANCELED for both user cancellation and OAuth failures.
+        // Always inspect the returned intent first so the actual Google status is not hidden.
+        if (result.data == null) {
+            onGoogleError(
+                "O Google não concluiu a seleção da conta (resultado ${result.resultCode}, sem detalhes retornados). Tente novamente."
+            )
         } else {
             try {
-                val account = GoogleSignIn.getSignedInAccountFromIntent(result.data).getResult(ApiException::class.java)
+                val account = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+                    .getResult(ApiException::class.java)
                 val token = account.idToken
                 if (token.isNullOrBlank()) {
-                    onGoogleError("O Google não retornou o token OAuth. Confira o cliente Web no google-services.json.")
+                    onGoogleError(
+                        "O Google selecionou a conta, mas não retornou o token OAuth. Confira o cliente Web no Firebase."
+                    )
                 } else {
                     onGoogleToken(token)
                 }
             } catch (e: ApiException) {
-                onGoogleError("Falha no Google Sign-In (código ${e.statusCode}): ${e.localizedMessage ?: "tente novamente"}.")
+                val detail = e.statusMessage ?: e.localizedMessage ?: "sem descrição"
+                onGoogleError(
+                    "Falha no Google Sign-In (código ${e.statusCode}; resultado ${result.resultCode}): $detail."
+                )
             } catch (e: Exception) {
-                onGoogleError("Não foi possível concluir o login Google: ${e.localizedMessage ?: "erro inesperado"}.")
+                onGoogleError(
+                    "Não foi possível concluir o login Google (resultado ${result.resultCode}): ${e.localizedMessage ?: "erro inesperado"}."
+                )
             }
         }
     }
