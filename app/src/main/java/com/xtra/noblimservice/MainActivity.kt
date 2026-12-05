@@ -552,13 +552,13 @@ private fun MainWorkspace(
                                                 val history = messages.dropLast(1).takeLast(12).joinToString("\n") {
                                                     val role = if (it.role == "Você") "Usuário" else "Noblim"
                                                     "$role: ${it.text}"
-                                                }
+                                                }.takeLast(7500)
                                                 val fullPrompt = buildString {
                                                     append("Você é Onepipe, o modelo próprio do Noblim. ")
                                                     append(responseStyleInstruction(responseStyle))
                                                     if (history.isNotBlank()) append("\n\nHistórico recente:\n").append(history)
-                                                    append("\n\nUsuário: ").append(question).append("\nOnepipe:")
-                                                }.takeLast(12000)
+                                                    append("\n\nUsuário: ").append(question.takeLast(3500)).append("\nOnepipe:")
+                                                }
                                                 status = "Consultando o Onepipe…"
                                                 val answer = OnepipeApiClient().generate(onepipeApiUrl, idToken, fullPrompt)
                                                 val assistantLine = ChatLine(UUID.randomUUID().toString(), "Noblim", answer)
