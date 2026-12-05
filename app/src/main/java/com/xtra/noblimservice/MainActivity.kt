@@ -747,6 +747,38 @@ private fun AccountSettings(
 }
 
 @Composable
+private fun ToolsHubScreen(onSelect: (String) -> Unit) {
+    val entries = listOf(
+        "Conversa com IA" to "Modelos de linguagem e assistente",
+        "Gerador de Imagens" to "Criação visual a partir de prompts",
+        "Gerador de Áudio" to "Geração de voz e áudio",
+        "Speech-to-Text" to "Transcrição de áudio em texto",
+        "Gerador de Vídeo" to "Criação e edição de vídeos",
+        "Pesquisa na Web" to "Pesquisa, fontes e síntese",
+        "Código e Arquivos" to "Análise, execução autorizada e formatação"
+    )
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Ferramentas do Noblim", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+        Text("Cada recurso terá seu próprio provedor e configuração.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        entries.forEach { (name, description) ->
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable { onSelect(name) },
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(name, fontWeight = FontWeight.SemiBold)
+                        Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    }
+                    Text("›", color = MaterialTheme.colorScheme.primary, fontSize = 24.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun EmptyFeatureScreen(title: String, description: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(46.dp))
