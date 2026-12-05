@@ -14,6 +14,9 @@ MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_AUDIO_SECONDS = 30
 MAX_VIDEO_SECONDS = 30
 MAX_VIDEO_FRAMES = 8
+MAX_MEDIA_DIMENSION = 3840
+MAX_AUDIO_CHANNELS = 8
+MAX_AUDIO_SAMPLE_RATE = 192000
 
 
 class MediaToolError(ValueError):
@@ -32,7 +35,12 @@ def _run(command: list[str], timeout: int = 45) -> subprocess.CompletedProcess:
 
 
 def _probe(path: Path) -> dict:
-    result = _run(["ffprobe", "-v", "error", "-show_entries", "format=duration,format_name:stream=codec_type,codec_name,width,height,sample_rate,channels", "-of", "json", str(path)])
+    result = _run([
+        "ffprobe", "-protocol_whitelist", "file,pipe", "-max_alloc", "268435456",
+        "-v", "error", "-show_entries",
+        "format=duration,format_name:stream=codec_type,codec_name,width,height,sample_rate,channels",
+        "-of", "json", str(path),
+    ])
     try:
         return json.loads(result.stdout)
     except json.JSONDecodeError as exc:
@@ -54,12 +62,22 @@ def prepare_audio(data: bytes, suffix: str = ".audio") -> dict:
         metadata = _probe(source)
         duration = float(metadata.get("format", {}).get("duration") or 0)
         streams = metadata.get("streams", [])
-        if not any(item.get("codec_type") == "audio" for item in streams):
+        audio_stream = next((item for item in streams if item.get("codec_type") == "audio"), None)
+        if audio_stream is None:
             raise MediaToolError("The uploaded file contains no audio stream")
+        sample_rate = int(audio_stream.get("sample_rate") or 0)
+        channels = int(audio_stream.get("channels") or 0)
+        if sample_rate > MAX_AUDIO_SAMPLE_RATE or channels > MAX_AUDIO_CHANNELS:
+            raise MediaToolError("Audio stream exceeds supported decode limits")
         if duration <= 0 or duration > MAX_AUDIO_SECONDS:
             raise MediaToolError("Audio duration must be at most 30 seconds")
         target = Path(directory) / "normalized.wav"
-        _run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(source), "-t", str(MAX_AUDIO_SECONDS), "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", "-f", "wav", str(target)])
+        _run([
+            "ffmpeg", "-nostdin", "-protocol_whitelist", "file,pipe",
+            "-max_alloc", "268435456", "-threads", "1", "-v", "error",
+            "-i", str(source), "-t", str(MAX_AUDIO_SECONDS), "-vn", "-ac", "1",
+            "-ar", "16000", "-c:a", "pcm_s16le", "-f", "wav", str(target),
+        ])
         wav = target.read_bytes()
         return {
             "status": "preprocessed", "duration_seconds": round(duration, 3),
@@ -76,12 +94,23 @@ def extract_video_keyframes(data: bytes, suffix: str = ".video") -> dict:
         metadata = _probe(source)
         duration = float(metadata.get("format", {}).get("duration") or 0)
         streams = metadata.get("streams", [])
-        if not any(item.get("codec_type") == "video" for item in streams):
+        video_stream = next((item for item in streams if item.get("codec_type") == "video"), None)
+        if video_stream is None:
             raise MediaToolError("The uploaded file contains no video stream")
+        width = int(video_stream.get("width") or 0)
+        height = int(video_stream.get("height") or 0)
+        if width < 1 or height < 1 or width > MAX_MEDIA_DIMENSION or height > MAX_MEDIA_DIMENSION:
+            raise MediaToolError("Video dimensions must not exceed 3840x3840")
         if duration <= 0 or duration > MAX_VIDEO_SECONDS:
             raise MediaToolError("Video duration must be at most 30 seconds")
         pattern = str(Path(directory) / "frame-%02d.jpg")
-        _run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(source), "-vf", "fps=1/2,scale=512:512:force_original_aspect_ratio=decrease", "-frames:v", str(MAX_VIDEO_FRAMES), "-q:v", "4", pattern])
+        _run([
+            "ffmpeg", "-nostdin", "-protocol_whitelist", "file,pipe",
+            "-max_alloc", "268435456", "-threads", "1", "-filter_threads", "1",
+            "-v", "error", "-i", str(source),
+            "-vf", "fps=1/2,scale=512:512:force_original_aspect_ratio=decrease",
+            "-frames:v", str(MAX_VIDEO_FRAMES), "-q:v", "4", pattern,
+        ])
         frames = sorted(Path(directory).glob("frame-*.jpg"))
         if not frames:
             raise MediaToolError("No video frames could be extracted")
