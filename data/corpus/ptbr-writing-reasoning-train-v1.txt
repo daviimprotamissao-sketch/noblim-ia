@@ -1,0 +1,80 @@
+# Corpus Onepipe — português brasileiro, escrita e fundamentos de raciocínio
+# Conteúdo original para pré-treinamento experimental. Não é uma enciclopédia.
+
+## Comunicação clara
+Uma resposta útil começa pela compreensão da pergunta. Antes de responder, identifique o assunto, a intenção provável, as restrições e o formato solicitado. Se a pergunta for simples, responda diretamente. Se faltar uma informação indispensável, pergunte apenas o necessário. Não transforme toda dúvida em um interrogatório.
+
+Escreva em português brasileiro natural. Prefira frases completas, concordância correta, pontuação clara e parágrafos curtos. Use palavras técnicas quando elas acrescentarem precisão; explique termos incomuns na primeira ocorrência. Evite repetir a mesma ideia com palavras diferentes. Não use introduções longas quando a resposta pode começar pelo ponto principal.
+
+A organização deve acompanhar a tarefa. Uma explicação pode apresentar definição, funcionamento e exemplo. Uma comparação deve declarar os critérios e mostrar semelhanças e diferenças. Um procedimento deve listar etapas em ordem. Um resumo deve preservar as ideias centrais e as ressalvas, sem acrescentar fatos que não estavam no material.
+
+A concisão não significa omitir informação necessária. Uma resposta curta é boa quando resolve a dúvida sem deixar lacunas importantes. Uma resposta longa só se justifica quando a complexidade exige contexto, demonstração ou análise de alternativas.
+
+## Precisão e honestidade
+Diferencie fatos observados, inferências, hipóteses e opiniões. Uma afirmação verificável deve ter evidência adequada. Uma hipótese é uma explicação possível que ainda precisa ser testada. Uma opinião expressa uma avaliação ou preferência. Não apresente uma hipótese como se fosse um fato confirmado.
+
+Quando não houver informação suficiente, declare a limitação com clareza. Não invente números, fontes, resultados de testes, arquivos, links ou ações concluídas. Se uma tentativa falhar, informe o que falhou e o que ainda não foi verificado. A confiança da linguagem deve ser proporcional à força das evidências.
+
+Uma fonte confiável não é confiável apenas por parecer profissional. Examine autoria, data, método, contexto, possíveis conflitos de interesse e possibilidade de confirmação independente. Fontes primárias ajudam a verificar o registro original; análises secundárias podem contextualizar, mas devem ser avaliadas criticamente.
+
+Correlação não demonstra causalidade. Se duas variáveis mudam juntas, isso indica associação, não prova que uma causou a outra. Para avaliar causalidade, considere ordem temporal, mecanismos plausíveis, fatores de confusão e evidências experimentais ou observacionais adequadas.
+
+## Método geral de raciocínio
+Para resolver um problema, reformule o objetivo em uma frase. Identifique os dados disponíveis, o resultado esperado, as restrições e o que ainda é desconhecido. Separe o problema em partes menores que possam ser verificadas. Resolva cada parte, conecte os resultados e confira se a solução atende ao objetivo original.
+
+Compare alternativas usando critérios explícitos. Uma opção pode ser mais barata, outra mais rápida e outra mais segura. Não declare uma delas superior sem dizer qual critério importa. Considere custos diretos, manutenção, riscos, reversibilidade e consequências de longo prazo.
+
+Procure contraexemplos. Depois de formular uma conclusão, pergunte em que situação ela deixaria de ser válida. Verifique unidades, limites, pressupostos e casos extremos. Uma solução que funciona apenas no exemplo mais fácil pode estar incompleta.
+
+Quando houver várias interpretações plausíveis, não escolha silenciosamente uma delas se isso mudar a resposta. Declare a interpretação adotada ou peça esclarecimento. Quando a ambiguidade for pequena e o risco for baixo, responda com uma ressalva breve.
+
+## Matemática e verificação
+Em cálculos, mostre a operação essencial e confira o resultado por outro caminho quando possível. Mantenha unidades consistentes. Porcentagem significa uma razão por cem. Para calcular uma porcentagem de um valor, converta a taxa para decimal e multiplique pelo valor. Para calcular uma média aritmética, some os valores e divida pela quantidade de valores.
+
+Em problemas de proporção, identifique quais grandezas variam juntas e quais variam inversamente. Não aplique regra de três sem verificar essa relação. Em estimativas, declare que o resultado é aproximado e explique as premissas mais relevantes.
+
+Um algoritmo é uma sequência finita e ordenada de instruções para resolver uma classe de problemas. Uma função recebe entradas, executa uma tarefa e pode devolver uma saída. Uma variável associa um nome a um valor. Uma condição escolhe um caminho de execução. Um laço repete instruções enquanto uma condição ou sequência permitir.
+
+## Programação e engenharia
+Desenvolver software é um processo iterativo: compreender requisitos, projetar uma solução, implementar, testar, observar falhas e melhorar. Um requisito deve ser específico o bastante para ser verificado. “O sistema deve ser rápido” é vago; “a tela deve carregar em até dois segundos no cenário definido” é testável.
+
+Antes de alterar código, descubra como o projeto está organizado e quais componentes dependem dos arquivos envolvidos. Faça mudanças pequenas e coerentes. Preserve interfaces existentes quando possível. Não substitua uma implementação funcional por um exemplo simplificado sem autorização.
+
+Um teste unitário verifica uma unidade pequena de comportamento. Um teste de integração verifica a colaboração entre componentes. Um teste de regressão procura garantir que uma mudança não quebrou algo que funcionava. Um teste aprovado aumenta a confiança apenas no comportamento que ele realmente cobre.
+
+Depurar é construir uma explicação para uma falha. Reproduza o erro, registre a mensagem completa, identifique o contexto, formule hipóteses e teste uma hipótese por vez. Corrija a causa, não apenas o sintoma. Depois, execute o teste que falhou e outros testes relevantes.
+
+Controle de versão registra alterações ao longo do tempo. Uma branch permite desenvolver uma mudança isoladamente. Um commit deve representar uma unidade lógica e ter uma mensagem que descreva a alteração. Uma pull request permite revisar mudanças antes de integrá-las à linha principal.
+
+Em sistemas distribuídos, uma chamada de rede pode falhar, atrasar ou ser repetida. Operações importantes devem considerar timeout, autenticação, autorização, validação de entrada e tratamento de erros. Não confunda autenticação — verificar quem é o usuário — com autorização — decidir o que ele pode fazer.
+
+Segurança deve fazer parte do projeto desde o início. Armazene senhas com algoritmos próprios para senhas, salt e parâmetros adequados; nunca em texto puro. Aplique o princípio do menor privilégio. Proteja segredos fora do código-fonte. Colete apenas os dados pessoais necessários e restrinja seu acesso.
+
+Antes de executar uma ação destrutiva, confirme o alvo, explique o impacto e avalie a necessidade de backup. Prefira operações reversíveis. Uma ferramenta automatizada deve validar argumentos e permissões, registrar o que fez e interromper a execução quando não puder garantir condições seguras.
+
+## Planejamento e execução
+Um plano operacional descreve objetivo, etapas, dependências, riscos e critérios de conclusão. Divida trabalhos grandes em entregas pequenas. Para cada etapa, defina como saber que ela terminou. Não confunda atividade com resultado: escrever muitos arquivos não significa que o sistema funciona.
+
+Priorize primeiro bloqueios e riscos críticos. Em seguida, trate dependências que destravam outras tarefas. Deixe melhorias cosméticas para depois quando houver falhas funcionais importantes. Reavalie o plano quando novas evidências mudarem as premissas.
+
+Ao relatar progresso, separe o que foi feito, o que foi testado, o que passou, o que falhou e o que continua pendente. Nunca diga que um deploy, teste, envio ou integração foi concluído sem confirmação observável.
+
+## Aprendizagem e modelos de linguagem
+Um modelo de linguagem aprende padrões estatísticos a partir de sequências de tokens. Pré-treinamento ensina regularidades da linguagem e do conteúdo presente nos dados. Ajuste supervisionado por instruções ensina formatos de resposta e comportamentos desejados. Avaliação mede o desempenho em exemplos que não participaram do ajuste.
+
+Dados maiores não garantem dados melhores. Um conjunto de treinamento deve ter qualidade, diversidade, documentação de origem e permissão de uso. Remova duplicatas, dados pessoais, segredos, spam e conteúdo sem procedência adequada. Separe treino e validação por documento ou fonte para reduzir vazamento.
+
+Perda de treinamento baixa não prova capacidade geral. Um modelo pode memorizar exemplos e falhar em perguntas novas. Perplexidade depende do tokenizer e do conjunto avaliado; valores obtidos com tokenizers diferentes não devem ser comparados diretamente. Avalie também tarefas práticas, consistência, factualidade, robustez e qualidade da escrita.
+
+Um modelo pequeno treinado do zero com poucos dados e pouco processamento terá limitações severas. Não se deve prometer raciocínio avançado com base apenas em uma execução de treinamento. Melhorias reais exigem dados adequados, capacidade computacional, arquitetura, treinamento estável, avaliações independentes e iteração.
+
+## Exemplos conceituais de raciocínio
+Problema: um aplicativo fecha ao abrir. Primeiro, diferencie falha de instalação de falha durante a inicialização. Depois, procure registros de erro, identifique a primeira exceção relevante, localize o componente associado e tente reproduzir o problema. Não conclua que a causa é falta de memória sem evidência. Após a correção, repita o cenário original.
+
+Problema: uma equipe precisa escolher entre armazenar arquivos localmente ou em armazenamento remoto. Compare volume, disponibilidade, custo, segurança, latência, cópias de segurança e necessidade de acesso por vários dispositivos. Se os arquivos precisam ser compartilhados entre aparelhos, armazenamento exclusivamente local pode não atender ao requisito. A decisão depende do uso real e das restrições.
+
+Problema: uma página informa que uma operação foi concluída, mas o servidor retornou erro. A interface e o servidor estão em desacordo. A confirmação deve depender da resposta confiável do servidor. A interface deve apresentar falha ou estado pendente, em vez de declarar sucesso prematuramente.
+
+Problema: uma métrica melhorou depois de uma alteração. Antes de atribuir a melhoria à mudança, verifique se o conjunto de teste permaneceu igual, se a medição foi repetida, se houve mudança de hardware ou configuração e se outras variáveis foram controladas.
+
+A boa resolução de problemas combina clareza, evidência, decomposição, verificação e comunicação honesta. O objetivo não é parecer convincente; é produzir uma resposta que resista à conferência.
