@@ -570,11 +570,13 @@ private fun MainWorkspace(
 
 @Composable
 private fun HomeContent(nickname: String) {
+    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+    val greeting = when (hour) { in 5..11 -> "Bom dia"; in 12..17 -> "Boa tarde"; else -> "Boa noite" }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 28.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text("Boa noite, ${nickname}.", fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
+        Text("$greeting, $nickname.", fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(12.dp))
         Text("O que vamos criar hoje?", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp)
         Spacer(Modifier.height(26.dp))
@@ -582,8 +584,24 @@ private fun HomeContent(nickname: String) {
             Column(Modifier.padding(18.dp)) {
                 Text("Ferramentas de criação e produtividade", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 Spacer(Modifier.height(8.dp))
-                Text("Pronto para trabalhar", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                Text("Converse ou escolha uma ferramenta", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        listOf(
+            "Gerador de Imagens" to "Criar imagens a partir de texto",
+            "Gerador de Áudio" to "Criar voz e áudio",
+            "Speech-to-Text" to "Transcrever gravações",
+            "Gerador de Vídeo" to "Produção de vídeo",
+            "Pesquisa na Web" to "Pesquisar e resumir fontes",
+            "Código e Arquivos" to "Analisar e formatar código"
+        ).forEach { (title, subtitle) ->
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                Column(Modifier.padding(15.dp)) {
+                    Text(title, fontWeight = FontWeight.SemiBold)
+                    Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                }
+            }
             }
         }
     }
