@@ -108,7 +108,7 @@ def extract_video_keyframes(data: bytes, suffix: str = ".video") -> dict:
             "ffmpeg", "-nostdin", "-protocol_whitelist", "file,pipe",
             "-max_alloc", "268435456", "-threads", "1", "-filter_threads", "1",
             "-v", "error", "-i", str(source),
-            "-vf", "fps=1/2,scale=512:512:force_original_aspect_ratio=decrease",
+            "-vf", "fps=1/4,scale=512:512:force_original_aspect_ratio=decrease",
             "-frames:v", str(MAX_VIDEO_FRAMES), "-q:v", "4", pattern,
         ])
         frames = sorted(Path(directory).glob("frame-*.jpg"))
