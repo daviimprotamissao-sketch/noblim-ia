@@ -2,6 +2,7 @@
 import json
 import os
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 
@@ -13,8 +14,12 @@ def generate(prompt: str, max_new_tokens: int) -> dict:
     base_url = os.getenv("ONEPIPE_RUNTIME_URL", "").strip().rstrip("/")
     if not base_url:
         raise RuntimeUnavailable("Onepipe inference worker is not configured")
-    if not base_url.startswith(("https://", "http://")):
-        raise RuntimeUnavailable("ONEPIPE_RUNTIME_URL must use HTTP or HTTPS")
+    parsed = urlparse(base_url)
+    local_hosts = {"localhost", "127.0.0.1", "::1"}
+    if parsed.scheme != "https" and not (parsed.scheme == "http" and parsed.hostname in local_hosts):
+        raise RuntimeUnavailable("ONEPIPE_RUNTIME_URL must use HTTPS outside localhost")
+    if not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise RuntimeUnavailable("ONEPIPE_RUNTIME_URL is invalid")
     token = os.getenv("ONEPIPE_RUNTIME_TOKEN", "").strip()
     if not token:
         raise RuntimeUnavailable("Onepipe inference worker token is not configured")
