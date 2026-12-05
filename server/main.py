@@ -1,11 +1,11 @@
 """Render-friendly Noblim control-plane API; inference runs on a Noblim worker."""
-import os
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
+from server.auth import AuthenticationConfigurationError, InvalidBearerToken, authenticate
 from server.capabilities import snapshot
 from server.runtime import RuntimeUnavailable, generate as runtime_generate
 
-app = FastAPI(title="Noblim API", version="0.2.0")
+app = FastAPI(title="Noblim API", version="0.3.0")
 
 
 class GenerateRequest(BaseModel):
@@ -31,11 +31,12 @@ def capabilities():
 
 @app.post("/v1/generate")
 def generate(request: GenerateRequest, authorization: str | None = Header(default=None)):
-    expected = os.getenv("NOBLIM_API_TOKEN", "").strip()
-    if not expected:
-        raise HTTPException(status_code=503, detail="Noblim API token is not configured")
-    if authorization != f"Bearer {expected}":
-        raise HTTPException(status_code=401, detail="Unauthorized")
+    try:
+        authenticate(authorization)
+    except AuthenticationConfigurationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except InvalidBearerToken as exc:
+        raise HTTPException(status_code=401, detail="Unauthorized") from exc
     try:
         return runtime_generate(request.prompt, request.max_new_tokens)
     except RuntimeUnavailable as exc:
