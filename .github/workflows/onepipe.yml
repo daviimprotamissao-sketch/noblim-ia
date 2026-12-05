@@ -17,6 +17,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Install CPU PyTorch
+        run: pip install --index-url https://download.pytorch.org/whl/cpu 'torch>=2.4,<3.0'
       - run: pip install -r requirements-api.txt -r worker/requirements.txt
       - run: python -m compileall -q onepipe worker server tests
       - run: python -m unittest discover -s tests -v
