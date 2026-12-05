@@ -26,8 +26,16 @@ class NoblimApiTests(unittest.TestCase):
         self.assertEqual(body["audio"]["status"], "not_implemented")
         self.assertEqual(body["video"]["status"], "not_implemented")
 
-    def test_generation_requires_auth_configuration(self):
+    def test_generation_requires_bearer_authentication(self):
         response = client.post("/v1/generate", json={"prompt": "Olá"})
+        self.assertEqual(response.status_code, 401)
+
+    def test_valid_firebase_token_needs_server_credentials(self):
+        response = client.post(
+            "/v1/generate",
+            headers={"Authorization": "Bearer firebase-id-token"},
+            json={"prompt": "Olá"},
+        )
         self.assertEqual(response.status_code, 503)
 
     def test_generation_rejects_invalid_token(self):
