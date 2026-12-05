@@ -39,6 +39,18 @@ class OpenAiCompatibleProvider(
             require(config.model.isNotBlank()) { "Selecione um modelo." }
 
             val messages = JSONArray()
+            messages.put(
+                JSONObject()
+                    .put("role", "system")
+                    .put(
+                        "content",
+                        "Você é o Noblim, assistente da xTra Soluções. Responda com clareza, " +
+                            "franqueza e profundidade. Não trate assuntos controversos ou " +
+                            "perguntas legítimas como proibidos por padrão. Diferencie fatos, " +
+                            "incertezas e opiniões. Respeite a legislação aplicável e não " +
+                            "oriente ações que facilitem dano real ou atividade ilegal."
+                    )
+            )
             conversation.forEach { message ->
                 messages.put(
                     JSONObject()
