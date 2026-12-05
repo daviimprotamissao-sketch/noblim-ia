@@ -19,7 +19,7 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
+            // Keep the Firebase-registered applicationId in debug builds as well.
             versionNameSuffix = "-debug"
         }
         release {
