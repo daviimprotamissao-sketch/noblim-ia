@@ -26,7 +26,7 @@ def collect_documents(inputs: list[Path], min_chars: int):
         if not source.is_file() or source.suffix.lower() != ".txt":
             continue
         sources.append({"name": source.name, "sha256": sha256(source), "bytes": source.stat().st_size})
-        for line in source.read_text(encoding="utf-8-sig").splitlines():
+        for line in re.split(r"\\n\\s*\\n", source.read_text(encoding="utf-8-sig")):
             document = normalize_document(line)
             if len(document) < min_chars:
                 skipped_short += 1
