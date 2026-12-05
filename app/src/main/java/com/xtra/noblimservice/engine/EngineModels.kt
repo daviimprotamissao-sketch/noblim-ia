@@ -8,7 +8,9 @@ value class ConversationId(val value: String)
 data class AgentRequest(
     val conversationId: ConversationId,
     val text: String,
-    val createdAt: Instant = Instant.now()
+    val createdAt: Instant = Instant.now(),
+    /** Per-request behavior guidance, kept separate from the user message. */
+    val systemInstruction: String? = null
 )
 
 data class AgentReply(

@@ -554,7 +554,7 @@ private fun MainWorkspace(
                                                 val registry = ProviderRegistry().apply { register(provider) }
                                                 status = "Consultando o modelo…"
                                                 val answer = AgentEngine(registry, ToolRegistry()).respond(
-                                                    AgentRequest(ConversationId(conversationId), responseStyleInstruction(responseStyle) + "\n\n" + question), providerId, history
+                                                    AgentRequest(ConversationId(conversationId), question, systemInstruction = responseStyleInstruction(responseStyle)), providerId, history
                                                 ).text
                                                 status = "Formatando resposta…"
                                                 val assistantLine = ChatLine(UUID.randomUUID().toString(), "Noblim", answer)

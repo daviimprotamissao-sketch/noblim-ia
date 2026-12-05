@@ -1,8 +1,10 @@
 package com.xtra.noblimservice.engine
 
+import kotlinx.coroutines.CancellationException
+
 /**
- * Orchestrates provider-backed conversation. It intentionally does not invent an
- * offline model: without a configured provider, it reports that no model is available.
+ * Coordinates a conversational turn without mixing user text with system guidance.
+ * Tool execution remains explicit: a tool must be registered and pass ExecutionPolicy.
  */
 class AgentEngine(
     private val providers: ProviderRegistry,
@@ -19,9 +21,11 @@ class AgentEngine(
                 "Nenhum provedor de modelo está configurado. Adicione um provedor ou conecte um modelo local."
             )
 
+        val conversation = buildConversation(request, history)
         return try {
-            val answer = provider.generate(request.text, history + ChatMessage(ChatMessage.Role.USER, request.text))
-            AgentReply(answer)
+            AgentReply(provider.generate(request.text, conversation))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             AgentReply("Não foi possível concluir a solicitação: ${error.message ?: "erro do provedor"}.")
         }
@@ -32,10 +36,11 @@ class AgentEngine(
         preferredProviderIds: List<String>,
         history: List<ChatMessage> = emptyList()
     ): AgentReply {
+        val conversation = buildConversation(request, history)
         return when (
             val result = ModelRouter(providers).generate(
                 prompt = request.text,
-                history = history + ChatMessage(ChatMessage.Role.USER, request.text),
+                history = conversation,
                 preferredProviderIds = preferredProviderIds
             )
         ) {
@@ -53,9 +58,26 @@ class AgentEngine(
     ): ToolResult {
         val tool = tools.find(toolId) ?: return ToolResult("Ferramenta desconhecida.", true)
         return when (val decision = policy.authorize(tool, context)) {
-            PolicyDecision.Allowed -> runCatching { tool.execute(context, input) }
-                .getOrElse { ToolResult("Falha na ferramenta: ${it.message ?: "erro desconhecido"}.", true) }
+            PolicyDecision.Allowed -> try {
+                tool.execute(context, input)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                ToolResult("Falha na ferramenta: ${error.message ?: "erro desconhecido"}.", true)
+            }
             is PolicyDecision.Denied -> ToolResult(decision.reason, true)
         }
+    }
+
+    private fun buildConversation(
+        request: AgentRequest,
+        history: List<ChatMessage>
+    ): List<ChatMessage> = buildList {
+        request.systemInstruction
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { add(ChatMessage(ChatMessage.Role.SYSTEM, it)) }
+        addAll(history.filter { it.role != ChatMessage.Role.SYSTEM })
+        add(ChatMessage(ChatMessage.Role.USER, request.text))
     }
 }
