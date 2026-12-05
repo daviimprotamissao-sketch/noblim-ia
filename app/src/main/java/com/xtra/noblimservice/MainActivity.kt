@@ -538,7 +538,7 @@ private fun MainWorkspace(
                                                 conversationRef.update("updatedAt", FieldValue.serverTimestamp()).await()
                                                 status = "Gerando título da conversa…"
                                                 val title = runCatching {
-                                                    provider.generate("Crie um título curto em português brasileiro, com no máximo 6 palavras, para esta conversa. Retorne somente o título, sem aspas. Mensagem: $question").trim().removeSurrounding("\"").take(72)
+                                                    provider.generate("Crie um título curto em português brasileiro, com no máximo 6 palavras, para esta conversa. Retorne somente o título, sem aspas.", history + ChatMessage(ChatMessage.Role.USER, question)).trim().removeSurrounding("\"").take(72)
                                                 }.getOrNull()?.takeIf { it.isNotBlank() }
                                                 if (title != null) conversationRef.update("title", title).await()
                                             }
