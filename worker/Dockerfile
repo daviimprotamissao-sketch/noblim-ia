@@ -1,7 +1,9 @@
 FROM python:3.11-slim
 WORKDIR /app
-COPY requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r /app/requirements.txt
+COPY requirements-api.txt /tmp/requirements-api.txt
+COPY requirements-train.txt /tmp/requirements-train.txt
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu -r /tmp/requirements-train.txt \
+    && pip install --no-cache-dir -r /tmp/requirements-api.txt
 COPY onepipe /app/onepipe
 COPY worker /app/worker
 ENV PYTHONPATH=/app
