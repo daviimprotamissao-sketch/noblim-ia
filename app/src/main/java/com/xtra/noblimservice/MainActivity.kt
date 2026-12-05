@@ -320,6 +320,8 @@ private fun MainWorkspace(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val vault = remember { ApiKeyVault(context) }
+    val preferenceStore = remember { context.getSharedPreferences("noblim_settings", 0) }
+    var responseStyle by rememberSaveable { mutableStateOf(preferenceStore.getString("response_style", "Equilibrado") ?: "Equilibrado") }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     var section by rememberSaveable { mutableStateOf("Início") }
     var prompt by rememberSaveable { mutableStateOf("") }
@@ -514,7 +516,7 @@ private fun MainWorkspace(
                                                 val registry = ProviderRegistry().apply { register(provider) }
                                                 status = "Consultando o modelo…"
                                                 val answer = AgentEngine(registry, ToolRegistry()).respond(
-                                                    AgentRequest(ConversationId(conversationId), question), providerId, history
+                                                    AgentRequest(ConversationId(conversationId), responseStyleInstruction(responseStyle) + "\n\n" + question), providerId, history
                                                 ).text
                                                 status = "Formatando resposta…"
                                                 val assistantLine = ChatLine(UUID.randomUUID().toString(), "Noblim", answer)
@@ -567,7 +569,10 @@ private fun MainWorkspace(
                             }
                         }
                         "Ferramentas" -> ToolsHubScreen { selected -> status = "$selected ainda precisa de um provedor de mídia compatível." }
-                        "Personalizar" -> PersonalizeScreen(darkTheme, onThemeChange)
+                        "Personalizar" -> PersonalizeScreen(darkTheme, onThemeChange, responseStyle) { style ->
+                            responseStyle = style
+                            preferenceStore.edit().putString("response_style", style).apply()
+                        }
                         "Configurações e Contas" -> AccountSettings(user, nickname, onSaveProfile = { name, nick ->
                             scope.launch {
                                 try {
@@ -646,7 +651,7 @@ private fun DrawerNav(label: String, selected: String, icon: androidx.compose.ui
 }
 
 @Composable
-private fun PersonalizeScreen(dark: Boolean, onThemeChange: (Boolean) -> Unit) {
+private fun PersonalizeScreen(dark: Boolean, onThemeChange: (Boolean) -> Unit, responseStyle: String, onResponseStyleChange: (String) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Personalizar", fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         Text("Escolha a aparência do Noblim.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -663,7 +668,24 @@ private fun PersonalizeScreen(dark: Boolean, onThemeChange: (Boolean) -> Unit) {
             ThemePreview("Escuro", true, dark, Modifier.weight(1f)) { onThemeChange(true) }
             ThemePreview("Claro", false, dark, Modifier.weight(1f)) { onThemeChange(false) }
         }
+        Text("Como o Noblim deve responder?", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+        Text("Essa preferência orienta o tom das respostas.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+        listOf("Equilibrado", "Cordial", "Direto", "Formal", "Didático", "Criativo").forEach { style ->
+            Row(Modifier.fillMaxWidth().clickable { onResponseStyleChange(style) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = responseStyle == style, onClick = { onResponseStyleChange(style) })
+                Text(style, modifier = Modifier.padding(start = 8.dp))
+            }
+        }
     }
+}
+
+private fun responseStyleInstruction(style: String): String = when (style) {
+    "Cordial" -> "Responda com cordialidade, empatia e educação, sem exagerar nos elogios."
+    "Direto" -> "Responda de forma objetiva, franca e concisa, sem rodeios."
+    "Formal" -> "Use linguagem formal, precisa e profissional."
+    "Didático" -> "Explique por etapas, com clareza e exemplos quando forem úteis."
+    "Criativo" -> "Use abordagem criativa e original, mantendo precisão."
+    else -> "Use tom natural, claro e equilibrado."
 }
 
 @Composable
