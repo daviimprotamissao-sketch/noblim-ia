@@ -31,13 +31,35 @@ class OnepipeModelTests(unittest.TestCase):
                 sys.executable, "-m", "onepipe.train",
                 "--data", str(corpus), "--steps", "1", "--batch-size", "1",
                 "--block-size", "8", "--width", "8", "--heads", "2",
-                "--layers", "1", "--output", str(checkpoint),
+                "--layers", "1", "--warmup-steps", "0", "--output", str(checkpoint),
             ], check=True, capture_output=True, text=True, timeout=90)
             saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
             self.assertEqual(saved["format"], "onepipe-checkpoint-v1")
             self.assertTrue(saved["training"]["validation_is_disjoint"])
+            self.assertEqual(saved["training"]["global_step"], 1)
             model = OnepipeLM(ModelConfig(**saved["config"]))
             model.load_state_dict(saved["state_dict"], strict=True)
+
+    def test_training_supports_separate_validation_and_rejects_resume_data_mismatch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            train, validation, checkpoint = root / "train.txt", root / "validation.txt", root / "onepipe.pt"
+            train.write_text("Treinamento independente. " * 50, encoding="utf-8")
+            validation.write_text("Validação separada. " * 50, encoding="utf-8")
+            command = [
+                sys.executable, "-m", "onepipe.train", "--data", str(train),
+                "--validation-data", str(validation), "--steps", "1",
+                "--batch-size", "1", "--block-size", "8", "--width", "8",
+                "--heads", "2", "--layers", "1", "--warmup-steps", "0",
+                "--output", str(checkpoint),
+            ]
+            subprocess.run(command, check=True, capture_output=True, text=True, timeout=90)
+            saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
+            self.assertTrue(saved["training"]["validation_is_disjoint"])
+            train.write_text("Alteração de corpus incompatível. " * 50, encoding="utf-8")
+            failed = subprocess.run(command + ["--resume", str(checkpoint)], capture_output=True, text=True, timeout=30)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn("different training corpus", failed.stderr)
 
 
 if __name__ == "__main__":
