@@ -27,7 +27,7 @@ class CorpusPreparationTests(unittest.TestCase):
             root = Path(directory) / "corpus"
             root.mkdir()
             source = root / "source.txt"
-            source.write_text("\\n\\n".join(f"Documento {i} com texto único para teste de separação." for i in range(8)), encoding="utf-8")
+            source.write_text("\n\n".join(f"Documento {i} com texto único para teste de separação." for i in range(8)), encoding="utf-8")
             output = root / "prepared"
             command = [sys.executable, "-m", "onepipe.prepare_corpus", "--input", str(root), "--output-dir", str(output), "--validation-fraction", "0.25", "--min-chars", "10"]
             subprocess.run(command, check=True, capture_output=True, text=True, timeout=30)
