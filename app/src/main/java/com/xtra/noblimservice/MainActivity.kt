@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
@@ -886,10 +887,33 @@ private fun inlineMarkdown(source: String): androidx.compose.ui.text.AnnotatedSt
 
 @Composable
 private fun NoblimLogo(size: Int) {
-    ComposeImage(
-        painter = painterResource(id = R.drawable.noblim_brand),
-        contentDescription = "Logotipo oficial do Noblim",
-        modifier = Modifier.height(size.dp).width((size * 1.48f).dp),
-        contentScale = ContentScale.Fit
-    )
+    val context = LocalContext.current
+    val logoBitmap = remember(context) {
+        runCatching {
+            android.graphics.BitmapFactory.decodeResource(
+                context.resources,
+                R.drawable.noblim_brand
+            )?.asImageBitmap()
+        }.getOrNull()
+    }
+    if (logoBitmap != null) {
+        ComposeImage(
+            bitmap = logoBitmap,
+            contentDescription = "Logotipo oficial do Noblim",
+            modifier = Modifier.height(size.dp).width((size * 1.48f).dp),
+            contentScale = ContentScale.Fit
+        )
+    } else {
+        Box(
+            modifier = Modifier.height(size.dp).width((size * 1.48f).dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                "Noblim",
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = (size * 0.42f).sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
 }
