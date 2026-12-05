@@ -27,6 +27,25 @@ class AgentEngine(
         }
     }
 
+    suspend fun respondWithFallback(
+        request: AgentRequest,
+        preferredProviderIds: List<String>,
+        history: List<ChatMessage> = emptyList()
+    ): AgentReply {
+        return when (
+            val result = ModelRouter(providers).generate(
+                prompt = request.text,
+                history = history + ChatMessage(ChatMessage.Role.USER, request.text),
+                preferredProviderIds = preferredProviderIds
+            )
+        ) {
+            is RoutedResponse.Success -> AgentReply(result.text)
+            is RoutedResponse.Failure -> AgentReply(
+                "Não consegui obter uma resposta dos provedores configurados. ${result.reason}"
+            )
+        }
+    }
+
     suspend fun runTool(
         toolId: String,
         context: ToolContext,
