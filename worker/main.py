@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from onepipe.model import ModelConfig, OnepipeLM
 from onepipe.tokenizer import ByteTokenizer
+from onepipe.tokenizer_bpe import BPETokenizer
 from worker.media_tools import MAX_UPLOAD_BYTES, MediaToolError, extract_video_keyframes, prepare_audio
 
 MODEL = None
@@ -22,8 +23,14 @@ def load_checkpoint():
     if not checkpoint_path or not os.path.isfile(checkpoint_path):
         return
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
-    if checkpoint.get("format") != "onepipe-checkpoint-v1" or checkpoint.get("tokenizer") != "utf8-byte-v1":
-        raise RuntimeError("Unsupported Onepipe checkpoint format")
+    global TOKENIZER
+    checkpoint_format = checkpoint.get("format")
+    if checkpoint_format == "onepipe-checkpoint-v1" and checkpoint.get("tokenizer") == "utf8-byte-v1":
+        TOKENIZER = ByteTokenizer()
+    elif checkpoint_format == "onepipe-checkpoint-v2" and checkpoint.get("tokenizer") == "onepipe-bpe-v1":
+        TOKENIZER = BPETokenizer.from_dict(checkpoint["tokenizer_state"])
+    else:
+        raise RuntimeError("Unsupported Onepipe checkpoint format/tokenizer")
     model = OnepipeLM(ModelConfig(**checkpoint["config"]))
     model.load_state_dict(checkpoint["state_dict"], strict=True)
     DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
