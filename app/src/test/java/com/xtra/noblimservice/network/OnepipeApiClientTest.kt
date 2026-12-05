@@ -12,6 +12,25 @@ class OnepipeApiClientTest {
     }
 
     @Test
+    fun buildsAuthenticatedMediaRoutes() {
+        assertEquals(
+            "https://noblim-api.onrender.com/v1/media/audio/prepare",
+            onepipeMediaUrl("https://noblim-api.onrender.com", "audio/prepare").toString()
+        )
+        assertEquals(
+            "https://noblim-api.onrender.com/v1/media/video/keyframes",
+            onepipeMediaUrl("https://noblim-api.onrender.com", "video/keyframes").toString()
+        )
+    }
+
+    @Test
+    fun rejectsUnknownMediaOperation() {
+        assertThrows(IllegalArgumentException::class.java) {
+            onepipeMediaUrl("https://noblim-api.onrender.com", "arbitrary")
+        }
+    }
+
+    @Test
     fun rejectsPlainHttp() {
         assertThrows(IllegalArgumentException::class.java) {
             onepipeGenerateUrl("http://noblim-api.onrender.com")
