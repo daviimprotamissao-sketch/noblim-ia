@@ -370,7 +370,6 @@ private fun MainWorkspace(
     val scope = rememberCoroutineScope()
     val preferenceStore = remember { context.getSharedPreferences("noblim_settings", 0) }
     var responseStyle by rememberSaveable { mutableStateOf(preferenceStore.getString("response_style", "Equilibrado") ?: "Equilibrado") }
-    var onepipeApiUrl by rememberSaveable { mutableStateOf(preferenceStore.getString("onepipe_api_url", "") ?: "") }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     var section by rememberSaveable { mutableStateOf("Início") }
     var prompt by rememberSaveable { mutableStateOf("") }
@@ -544,9 +543,6 @@ private fun MainWorkspace(
                                             conversationRef.collection("messages").document(userLine.id).set(
                                                 mapOf("role" to "Você", "text" to question, "createdAt" to FieldValue.serverTimestamp())
                                             ).await()
-                                            if (onepipeApiUrl.isBlank()) {
-                                                messages.add(ChatLine(UUID.randomUUID().toString(), "Noblim", "Configure a URL do servidor Onepipe em Configurações e Contas."))
-                                            } else {
                                                 val idToken = user.getIdToken(false).await().token
                                                     ?: error("O Firebase não retornou um token de acesso.")
                                                 val history = messages.dropLast(1).takeLast(12).joinToString("\n") {
@@ -560,7 +556,7 @@ private fun MainWorkspace(
                                                     append("\n\nUsuário: ").append(question.takeLast(3500)).append("\nOnepipe:")
                                                 }
                                                 status = "Consultando o Onepipe…"
-                                                val answer = OnepipeApiClient().generate(onepipeApiUrl, idToken, fullPrompt)
+                                                val answer = OnepipeApiClient().generate(BuildConfig.NOBLIM_API_BASE_URL, idToken, fullPrompt)
                                                 val assistantLine = ChatLine(UUID.randomUUID().toString(), "Noblim", answer)
                                                 messages.add(assistantLine)
                                                 conversationRef.collection("messages").document(assistantLine.id).set(
@@ -634,10 +630,6 @@ private fun MainWorkspace(
                                     status = "Perfil atualizado."
                                 } catch (e: Exception) { status = "Falha ao salvar perfil: ${e.localizedMessage}" }
                             }
-                        }, onepipeApiUrl, { onepipeApiUrl = it }, onSaveApiUrl = { url ->
-                            onepipeApiUrl = url.trim().trimEnd('/')
-                            preferenceStore.edit().putString("onepipe_api_url", onepipeApiUrl).apply()
-                            status = "Endereço do servidor Onepipe salvo neste aparelho."
                         }, onSignOut = { auth.signOut() })
                         "Artefatos" -> EmptyFeatureScreen("Artefatos", "Seus documentos e resultados gerados ficarão organizados aqui.", Icons.Outlined.FolderOpen)
                         "Imagens" -> EmptyFeatureScreen("Imagens", "A galeria de imagens geradas ficará disponível aqui.", Icons.Outlined.Image)
@@ -757,9 +749,6 @@ private fun AccountSettings(
     user: FirebaseUser,
     nickname: String,
     onSaveProfile: (String, String) -> Unit,
-    onepipeApiUrl: String,
-    setOnepipeApiUrl: (String) -> Unit,
-    onSaveApiUrl: (String) -> Unit,
     onSignOut: () -> Unit
 ) {
     var displayName by rememberSaveable(user.uid) { mutableStateOf(user.displayName ?: "") }
@@ -780,21 +769,8 @@ private fun AccountSettings(
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Motor próprio Onepipe", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-                Text("O Noblim conversa exclusivamente com o servidor próprio Onepipe. A conta Firebase autentica cada solicitação; nenhuma chave de provedor externo é necessária.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                OutlinedTextField(
-                    onepipeApiUrl,
-                    setOnepipeApiUrl,
-                    Modifier.fillMaxWidth(),
-                    label = { Text("URL da API Noblim") },
-                    placeholder = { Text("https://seu-servico.onrender.com") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
-                )
-                Button(
-                    onClick = { onSaveApiUrl(onepipeApiUrl) },
-                    enabled = onepipeApiUrl.startsWith("https://"),
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Salvar servidor Onepipe") }
+                Text("O Noblim usa o endpoint oficial configurado na compilação. O token Firebase nunca é enviado para um endereço editável dentro do aplicativo.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                Text(BuildConfig.NOBLIM_API_BASE_URL, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
             }
         }
     }
