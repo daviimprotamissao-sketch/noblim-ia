@@ -47,6 +47,7 @@ def main():
     p.add_argument("--layers", type=int, default=4)
     p.add_argument("--heads", type=int, default=4)
     p.add_argument("--vocab-size", type=int, default=512)
+    p.add_argument("--tokenizer-sample-bytes", type=int, default=200000)
     p.add_argument("--learning-rate", type=float, default=3e-4)
     p.add_argument("--warmup-steps", type=int, default=200)
     p.add_argument("--eval-interval", type=int, default=250)
@@ -64,7 +65,10 @@ def main():
     train_path, val_path = Path(a.data), Path(a.validation_data)
     train_text = train_path.read_text(encoding="utf-8")
     val_text = val_path.read_text(encoding="utf-8")
-    tokenizer = BPETokenizer.train(train_text, a.vocab_size)
+    if a.tokenizer_sample_bytes < 1000:
+        p.error("tokenizer-sample-bytes must be at least 1000")
+    tokenizer_sample = train_text.encode("utf-8")[:a.tokenizer_sample_bytes].decode("utf-8", errors="ignore")
+    tokenizer = BPETokenizer.train(tokenizer_sample, a.vocab_size)
     train_ids = torch.tensor(tokenizer.encode(train_text), dtype=torch.long)
     val_ids = torch.tensor(tokenizer.encode(val_text), dtype=torch.long)
     if min(train_ids.numel(), val_ids.numel()) <= a.block_size + 1:
@@ -107,7 +111,7 @@ def payload(model, optimizer, tokenizer, args, step, train_path, val_path):
             "train_sha256": digest(train_path), "validation_sha256": digest(val_path),
             "train_tokens": len(tokenizer.encode(train_path.read_text(encoding="utf-8"))),
             "validation_tokens": len(tokenizer.encode(val_path.read_text(encoding="utf-8"))),
-            "validation_is_separate_file": True, "vocab_size": tokenizer.vocab_size,
+            "validation_is_separate_file": True, "vocab_size": tokenizer.vocab_size,\n            "tokenizer_training_bytes": len(tokenizer_sample.encode("utf-8")),
             "block_size": args.block_size, "width": args.width, "layers": args.layers, "heads": args.heads}
     }
 
