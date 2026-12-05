@@ -588,7 +588,7 @@ private fun MainWorkspace(
                             responseStyle = style
                             preferenceStore.edit().putString("response_style", style).apply()
                         }
-                        "Configurações e Contas" -> AccountSettings(user, nickname, onSaveProfile = { name, nick ->
+                        "Configurações e Contas" -> AccountSettings(user, nickname, { name, nick ->
                             scope.launch {
                                 try {
                                     user.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(name).build()).await()
