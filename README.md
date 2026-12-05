@@ -30,7 +30,7 @@ perform the GPU training or inference required for that goal.
 - **Cognitive engine:** bounded planning, permissions, approvals and audit
   contracts; production tool adapters remain to be implemented.
 - **Memory:** encrypted storage interfaces and explicit memory operations.
-- **Media engines:** planned; image, audio and video are not implemented yet.
+- **Media utilities:** authenticated audio normalization and bounded video keyframe extraction are implemented; speech recognition, speech synthesis, scene understanding, and media generation are not implemented.
 
 ## Build
 
