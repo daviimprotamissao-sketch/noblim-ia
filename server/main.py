@@ -1,12 +1,11 @@
 """Render-friendly Noblim control-plane API; inference runs on a Noblim worker."""
-import os
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 from server.auth import AuthenticationConfigurationError, InvalidBearerToken, authenticate
 from server.capabilities import snapshot
 from server.runtime import RuntimeUnavailable, generate as runtime_generate
 
-app = FastAPI(title="Noblim API", version="0.2.0")
+app = FastAPI(title="Noblim API", version="0.3.0")
 
 
 class GenerateRequest(BaseModel):
