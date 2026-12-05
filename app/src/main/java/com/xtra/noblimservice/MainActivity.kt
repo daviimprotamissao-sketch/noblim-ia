@@ -201,14 +201,20 @@ private fun NoblimApp() {
 }
 
 private fun readableAuthError(error: Exception): String {
+    val code = (error as? com.google.firebase.auth.FirebaseAuthException)?.errorCode.orEmpty()
     val raw = error.localizedMessage ?: error.javaClass.simpleName
     return when {
-        raw.contains("network", true) -> "Sem conexão estável. Verifique a internet e tente novamente."
-        raw.contains("already in use", true) -> "Este e-mail já possui uma conta. Entre em vez de cadastrar."
-        raw.contains("password", true) && raw.contains("weak", true) -> "A senha precisa ter pelo menos 6 caracteres."
-        raw.contains("no user record", true) || raw.contains("user not found", true) -> "Não existe conta com esse e-mail."
-        raw.contains("credential", true) -> "O Google não conseguiu validar a conta. Confira OAuth e SHA-1 no Firebase."
-        else -> "Não foi possível entrar: $raw"
+        code.contains("INVALID_EMAIL") -> "O formato do e-mail é inválido."
+        code.contains("USER_NOT_FOUND") -> "Não existe uma conta cadastrada com esse e-mail."
+        code.contains("WRONG_PASSWORD") || code.contains("INVALID_LOGIN_CREDENTIALS") -> "E-mail ou senha incorretos. Confira os dados e tente novamente."
+        code.contains("EMAIL_ALREADY_IN_USE") -> "Este e-mail já possui uma conta. Use a opção Entrar."
+        code.contains("WEAK_PASSWORD") -> "A senha precisa ter pelo menos 6 caracteres."
+        code.contains("OPERATION_NOT_ALLOWED") -> "O método de autenticação está desativado no Firebase Console."
+        code.contains("TOO_MANY_REQUESTS") -> "Muitas tentativas. Aguarde alguns minutos antes de tentar novamente."
+        code.contains("NETWORK") || raw.contains("network", true) -> "Sem conexão estável. Verifique a internet e tente novamente."
+        code.contains("ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL") -> "Este e-mail já está vinculado a outro método de login."
+        raw.contains("credential", true) -> "O Google não validou a credencial. Confira o OAuth Web Client ID e as impressões SHA no Firebase."
+        else -> "Falha de autenticação ($code): $raw"
     }
 }
 
@@ -217,10 +223,12 @@ private suspend fun saveUserProfile(db: FirebaseFirestore, user: FirebaseUser, p
         "uid" to user.uid,
         "email" to (user.email ?: ""),
         "displayName" to (user.displayName ?: ""),
+        "nickname" to (user.displayName ?: "Coruja"),
         "provider" to provider,
         "updatedAt" to FieldValue.serverTimestamp()
     )
-    db.collection("users").document(user.uid).set(data, SetOptions.merge()).await()
+    // Authentication success must not be misreported as a login failure if profile sync is temporarily unavailable.
+    runCatching { db.collection("users").document(user.uid).set(data, SetOptions.merge()).await() }
 }
 
 @Composable
