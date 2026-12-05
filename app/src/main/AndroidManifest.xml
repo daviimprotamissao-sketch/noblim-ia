@@ -4,6 +4,8 @@
     <application
         android:allowBackup="false"
         android:label="Noblim"
+        android:icon="@mipmap/ic_noblim"
+        android:roundIcon="@mipmap/ic_noblim"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
