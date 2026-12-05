@@ -46,7 +46,7 @@ class GenerateRequest(BaseModel):
 
 def build_chat_prompt(user_prompt: str) -> str:
     """Use the same supervised conversation template as onepipe.instruct."""
-    return f"Usuário: {user_prompt.strip()}\\nNoblim: "
+    return f"Usuário: {user_prompt.strip()}\nNoblim: "
 
 
 def require_worker_token(authorization: str | None) -> None:
