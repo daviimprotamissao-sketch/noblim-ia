@@ -15,6 +15,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -48,6 +49,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -865,11 +868,10 @@ private fun inlineMarkdown(source: String): androidx.compose.ui.text.AnnotatedSt
 
 @Composable
 private fun NoblimLogo(size: Int) {
-    Box(
-        Modifier.size(size.dp).clip(RoundedCornerShape((size / 3).dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF8D7AE8), Accent))),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("N", color = Color(0xFF101114), fontWeight = FontWeight.Black, fontSize = (size * 0.58f).sp)
-    }
+    Image(
+        painter = painterResource(id = R.drawable.noblim_brand),
+        contentDescription = "Logotipo oficial do Noblim",
+        modifier = Modifier.height(size.dp).width((size * 1.48f).dp),
+        contentScale = ContentScale.Fit
+    )
 }
