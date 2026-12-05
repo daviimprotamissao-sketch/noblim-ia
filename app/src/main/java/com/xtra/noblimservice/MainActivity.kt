@@ -3,6 +3,21 @@ package com.xtra.noblimservice
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.UserProfileChangeRequest
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.tasks.await
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -71,9 +86,64 @@ private data class ChatLine(val role: String, val text: String)
 @Composable
 private fun NoblimApp() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val auth = remember { FirebaseAuth.getInstance() }
+    val firestore = remember { FirebaseFirestore.getInstance() }
+    var firebaseUser by remember { mutableStateOf(auth.currentUser) }
+    var authBusy by remember { mutableStateOf(false) }
+    var authError by remember { mutableStateOf("") }
+
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { firebaseUser = it.currentUser }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
+    }
+
+    if (firebaseUser == null) {
+        AuthScreen(
+            busy = authBusy,
+            error = authError,
+            onEmailAuth = { email, password, displayName, register ->
+                scope.launch {
+                    authBusy = true
+                    authError = ""
+                    try {
+                        val result = if (register) auth.createUserWithEmailAndPassword(email.trim(), password).await()
+                            else auth.signInWithEmailAndPassword(email.trim(), password).await()
+                        val user = result.user ?: error("O Firebase não retornou o usuário.")
+                        if (register && displayName.isNotBlank()) {
+                            user.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(displayName.trim()).build()).await()
+                        }
+                        saveUserProfile(firestore, user, "password")
+                    } catch (e: Exception) {
+                        authError = e.localizedMessage ?: "Não foi possível autenticar."
+                    } finally {
+                        authBusy = false
+                    }
+                }
+            },
+            onGoogleToken = { idToken ->
+                scope.launch {
+                    authBusy = true
+                    authError = ""
+                    try {
+                        val credential = GoogleAuthProvider.getCredential(idToken, null)
+                        val user = auth.signInWithCredential(credential).await().user
+                            ?: error("O Google não retornou um usuário.")
+                        saveUserProfile(firestore, user, "google")
+                    } catch (e: Exception) {
+                        authError = e.localizedMessage ?: "Falha no login com Google."
+                    } finally {
+                        authBusy = false
+                    }
+                }
+            }
+        )
+        return
+    }
+
     val prefs = remember { context.getSharedPreferences("noblim_settings", 0) }
     val vault = remember { ApiKeyVault(context) }
-    val scope = rememberCoroutineScope()
     var screen by rememberSaveable { mutableStateOf("home") }
     var drawer by rememberSaveable { mutableStateOf(false) }
     var prompt by rememberSaveable { mutableStateOf("") }
@@ -121,6 +191,7 @@ private fun NoblimApp() {
                         DrawerItem("Perfil e usuário") { screen = "profile"; drawer = false }
                         DrawerItem("Provedores e modelos") { screen = "providers"; drawer = false }
                         DrawerItem("Configurações") { screen = "settings"; drawer = false }
+                        DrawerItem("Sair da conta") { auth.signOut(); drawer = false }
                     }
                 }
             } else when (screen) {
@@ -280,6 +351,98 @@ private fun ProfileScreen(name: String, setName: (String) -> Unit, onSave: () ->
         Text("Nome de exibição local. Cadastro com conta e sincronização entre aparelhos exigem backend e ainda não estão disponíveis.", color = Muted)
         OutlinedTextField(name, setName, Modifier.fillMaxWidth(), label = { Text("Nome de usuário") }, singleLine = true)
         Button(onClick = onSave, modifier = Modifier.fillMaxWidth()) { Text("Salvar perfil") }
+    }
+}
+
+
+private suspend fun saveUserProfile(firestore: FirebaseFirestore, user: FirebaseUser, provider: String) {
+    val profile = hashMapOf<String, Any>(
+        "uid" to user.uid,
+        "email" to (user.email ?: ""),
+        "displayName" to (user.displayName ?: ""),
+        "provider" to provider,
+        "updatedAt" to FieldValue.serverTimestamp()
+    )
+    firestore.collection("users").document(user.uid).set(profile, SetOptions.merge()).await()
+}
+
+@Composable
+private fun AuthScreen(
+    busy: Boolean,
+    error: String,
+    onEmailAuth: (String, String, String, Boolean) -> Unit,
+    onGoogleToken: (String) -> Unit
+) {
+    val context = LocalContext.current
+    var register by rememberSaveable { mutableStateOf(false) }
+    var displayName by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    val googleClient = remember {
+        val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestIdToken(context.getString(R.string.default_web_client_id))
+            .requestEmail()
+            .build()
+        GoogleSignIn.getClient(context, options)
+    }
+    val googleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            try {
+                val account = GoogleSignIn.getSignedInAccountFromIntent(result.data).getResult(ApiException::class.java)
+                account.idToken?.takeIf { it.isNotBlank() }?.let(onGoogleToken)
+            } catch (_: Exception) {
+                // User can retry if Google account selection fails or is cancelled.
+            }
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Black), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 26.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            NoblimMark()
+            Spacer(Modifier.height(16.dp))
+            Text("NOBLIM", fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+            Text("by xTra Soluções", color = Muted, fontSize = 12.sp)
+            Spacer(Modifier.height(30.dp))
+            Text(if (register) "Crie sua conta" else "Entre na sua conta", fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
+            Text("Sua conta sincroniza seu acesso ao Noblim.", color = Muted, fontSize = 14.sp)
+            Spacer(Modifier.height(22.dp))
+            if (register) {
+                OutlinedTextField(displayName, { displayName = it }, Modifier.fillMaxWidth(), label = { Text("Nome") }, singleLine = true, enabled = !busy)
+                Spacer(Modifier.height(10.dp))
+            }
+            OutlinedTextField(
+                email, { email = it }, Modifier.fillMaxWidth(), label = { Text("E-mail") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), singleLine = true, enabled = !busy
+            )
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                password, { password = it }, Modifier.fillMaxWidth(), label = { Text("Senha") },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, enabled = !busy
+            )
+            if (error.isNotBlank()) {
+                Spacer(Modifier.height(10.dp))
+                Text(error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+            }
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = { onEmailAuth(email, password, displayName, register) },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !busy && email.contains("@") && password.length >= 6 && (!register || displayName.isNotBlank())
+            ) { Text(if (busy) "Aguarde..." else if (register) "Criar conta" else "Entrar") }
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(onClick = { googleLauncher.launch(googleClient.signInIntent) }, modifier = Modifier.fillMaxWidth(), enabled = !busy) {
+                Text("Continuar com Google")
+            }
+            TextButton(onClick = { register = !register }) {
+                Text(if (register) "Já tenho uma conta — entrar" else "Não tenho conta — criar")
+            }
+            Text("Seu perfil é associado à sua conta Firebase.", color = Muted, fontSize = 11.sp)
+        }
     }
 }
 
