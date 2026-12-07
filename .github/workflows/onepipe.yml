@@ -1,9 +1,9 @@
 name: Onepipe CI
 on:
   push:
-    paths: ['onepipe/**', 'worker/**', 'server/**', 'tests/**', 'app/**', 'requirements-api.txt', 'render.yaml', '.github/workflows/onepipe.yml']
+    paths: ['onepipe/**', 'worker/**', 'server/**', 'tests/**', 'app/**', 'data/**', 'notebooks/**', 'docs/**', 'requirements-api.txt', 'render.yaml', '.github/workflows/onepipe.yml']
   pull_request:
-    paths: ['onepipe/**', 'worker/**', 'server/**', 'tests/**', 'app/**', 'requirements-api.txt', 'render.yaml', '.github/workflows/onepipe.yml']
+    paths: ['onepipe/**', 'worker/**', 'server/**', 'tests/**', 'app/**', 'data/**', 'notebooks/**', 'docs/**', 'requirements-api.txt', 'render.yaml', '.github/workflows/onepipe.yml']
   workflow_dispatch:
 jobs:
   api-and-tokenizer:

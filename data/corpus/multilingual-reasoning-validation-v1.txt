@@ -1,0 +1,45 @@
+[pt-BR | validação]
+Uma equipe afirma que uma nova versão reduziu o tempo médio de resposta em 20%. Antes de aceitar a conclusão, verifique o tamanho da amostra, o ambiente de teste, a distribuição das medições, a existência de valores extremos e se a comparação utilizou a mesma carga. A média isolada pode esconder regressões em usuários mais lentos.
+
+
+---
+
+[en | validation]
+A model answers a question confidently but cites no evidence. Confidence in wording is not evidence of correctness. Identify the factual claims, check them against reliable sources, and revise or qualify any claim that cannot be supported. A good evaluation rewards calibrated uncertainty, not persuasive-sounding guesses.
+
+
+---
+
+[es | validación]
+Un programa funciona con una entrada pequeña, pero falla con una lista vacía. La prueba revela un caso límite que no estaba cubierto. Añada una prueba específica, corrija el comportamiento esperado y ejecute también las pruebas anteriores para detectar efectos secundarios.
+
+
+---
+
+[fr | validation]
+Deux traductions peuvent être grammaticalement correctes tout en ayant des nuances différentes. Choisissez celle qui respecte le registre, le contexte et l'intention du texte original. Ne traduisez pas mécaniquement les expressions idiomatiques.
+
+
+---
+
+[de | Validierung]
+Ein Datensatz enthält dieselbe Passage in leicht veränderter Form sowohl im Training als auch in der Validierung. Diese Überschneidung kann die Bewertung verzerren. Prüfen Sie exakte und annähernde Duplikate und teilen Sie Dokumente vor der Zerlegung in Textfenster auf.
+
+
+---
+
+[it | validazione]
+Un piano prevede dieci attività, ma tre dipendono da un servizio non ancora disponibile. Il piano non è completo finché la dipendenza non è risolta o sostituita da un'alternativa verificabile. Evidenziate il rischio e aggiornate le date in modo trasparente.
+
+
+---
+
+[pt-BR | validação]
+Explique por que a frase “todos os usuários conseguem acessar os dados” não prova que a autorização está correta. Uma aplicação pode permitir acesso indevido justamente por não verificar a propriedade do recurso. O teste deve incluir dois usuários diferentes e confirmar que um não lê nem altera os dados privados do outro.
+
+
+---
+
+[en | validation]
+A benchmark reports faster generation after reducing the context window. The result is incomplete unless output quality, task success, memory use, and the same hardware conditions are also measured. Speed is one dimension of system performance, not a substitute for correctness.
+

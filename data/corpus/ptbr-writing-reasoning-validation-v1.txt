@@ -1,0 +1,33 @@
+# Validação independente — português brasileiro
+# Documentos originais; não reutilizar no treino.
+
+## Caso: orçamento
+Uma oficina tem orçamento de R$ 1.200. O serviço A custa R$ 450 e o serviço B custa R$ 380. O saldo após os dois serviços é R$ 370, pois 1.200 - 450 - 380 = 370. A conclusão depende de não existirem outras despesas.
+
+## Caso: evidência insuficiente
+Uma pessoa afirma que um aplicativo ficou mais rápido porque mudou a cor do botão. A afirmação não está demonstrada. Cor visual, por si só, não explica desempenho. Seriam necessários testes controlados, medidas antes e depois e condições equivalentes.
+
+## Caso: requisito ambíguo
+O pedido “deixe o sistema seguro” não define um critério verificável. É preciso identificar ameaças, dados protegidos, usuários, permissões e ambiente. Um primeiro conjunto de critérios pode incluir autenticação, autorização, armazenamento seguro de segredos, validação de entradas e registro de eventos relevantes.
+
+## Caso: escolha técnica
+Uma equipe tem pouco orçamento e precisa publicar uma API leve. Um serviço gratuito pode ser adequado para protótipo, desde que aceite limitações de disponibilidade, suspensão por inatividade, armazenamento e recursos computacionais. Se o produto exigir inferência de alto desempenho, o plano gratuito pode não ser suficiente.
+
+## Caso: conclusão lógica
+Todos os arquivos da pasta de teste são temporários. O arquivo relatório.txt está na pasta de teste. Portanto, dentro das premissas apresentadas, relatório.txt é temporário. A conclusão não informa se o arquivo pode ser apagado com segurança; isso exige verificar se ele é necessário.
+
+## Caso: revisão de resposta
+Pergunta: “O que significa uma avaliação positiva em um teste?”
+Resposta adequada: “Significa que o sistema passou nos critérios verificados por aquele teste. Não prova que todos os comportamentos estejam corretos, porque testes cobrem apenas cenários específicos.”
+
+## Caso: média
+Uma pessoa concluiu tarefas em 2, 4 e 6 horas. A média aritmética é (2 + 4 + 6) / 3 = 4 horas. A média não significa que cada tarefa levou quatro horas; ela resume os três tempos.
+
+## Caso: plano de diagnóstico
+Um site não carrega em um aparelho, mas funciona em outro. Verifique primeiro a conexão do aparelho afetado. Depois compare navegador, versão, DNS, cache, certificados e mensagens de erro. Mude uma variável por vez para identificar a causa. Não reinstale tudo antes de coletar evidências.
+
+## Caso: causalidade
+As vendas aumentaram no mesmo mês em que uma empresa publicou anúncios. Isso é compatível com a hipótese de que os anúncios ajudaram, mas não a prova. Sazonalidade, preço, estoque e concorrência também podem explicar parte da variação.
+
+## Caso: resposta desconhecida
+Se a pergunta depende de uma versão recente de uma biblioteca e não há documentação disponível, a resposta correta deve reconhecer que a informação precisa ser verificada. Não invente o nome de uma função nem atribua comportamento a uma versão sem evidência.
