@@ -22,7 +22,7 @@ def main():
     loader=iter(DataLoader(PackedText(a.tokenizer,a.seq_len,a.max_docs),batch_size=a.batch_size)); opt=torch.optim.AdamW(model.parameters(),lr=a.lr,betas=(.9,.95),weight_decay=.1); model.train()
     for step in range(1,a.steps+1):
         batch=next(loader).to(a.device); opt.zero_grad(set_to_none=True)
-        with torch.autocast(device_type="cuda",dtype=torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16,enabled=a.device.startswith("cuda")): loss=model(batch[:,:-1],labels=batch)["loss"]
+        with torch.autocast(device_type="cuda",dtype=torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16,enabled=a.device.startswith("cuda")): loss=model(batch[:,:-1],labels=batch[:,1:])
         if not torch.isfinite(loss): raise RuntimeError("non-finite loss at step "+str(step))
         loss.backward(); torch.nn.utils.clip_grad_norm_(model.parameters(),1.); opt.step()
         if step%25==0: print("step",step,"loss",round(loss.item(),4))
