@@ -40,7 +40,7 @@ class PhoenixForCausalLM(nn.Module):
         x=self.token_embedding(input_ids)
         for layer in self.layers: x=layer(x)
         logits=self.lm_head(self.norm(x)); loss=None
-        if labels is not None: loss=F.cross_entropy(logits[:,:-1].contiguous().view(-1,logits.size(-1)),labels[:,1:].contiguous().view(-1),ignore_index=-100)
+        if labels is not None:\n            if labels.shape != input_ids.shape: raise ValueError("labels must have the same shape as input_ids")\n            loss=F.cross_entropy(logits.contiguous().view(-1,logits.size(-1)),labels.contiguous().view(-1),ignore_index=-100)
         return {"logits":logits,"loss":loss}
     @torch.no_grad()
     def generate(self,input_ids,max_new_tokens=64,temperature=.8,top_k=50):
